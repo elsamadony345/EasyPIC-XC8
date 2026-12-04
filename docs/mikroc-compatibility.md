@@ -106,6 +106,12 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 | `abs`, `atof`, `atoi`, `atol`, `labs`, `div`, `ldiv`, `uldiv`, `rand`, `srand` | Same names in XC8 `<stdlib.h>` (`atof` maps to `strtof`) | Done at the API level. The random sequence is implementation-specific. |
 | `min`, `max`, `xtoi` | EasyPIC functions | Done |
 
+## Integer trigonometry
+
+| mikroC PIC routine | EasyPIC equivalent | Coverage |
+|---|---|---|
+| `sinE3`, `cosE3` | Same names and degree units | Done |
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

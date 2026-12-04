@@ -38,6 +38,27 @@ def call_paths(path):
         elif line.strip().startswith("-----"):
             node = None
 
+    # XC8 omits the RETLW table dispatch from its call graph. A CALL to
+    # stringdir/stringtab still pushes the PIC hardware stack. Match emitted
+    # instructions only, ignoring interleaved source text and listing comments.
+    label = re.compile(r"^\s*\d+\s+[0-9A-F]{4}\s+([\w$]+):")
+    rom_call = re.compile(r"^\s*\d+\s+[0-9A-F]{4}(?:\s+[0-9A-F]{4})+\s+"
+                          r"f?call\s+(stringdir|stringtab)\b", re.I)
+    node = None
+    for line in listing.split("Call Graph Tables:", 1)[0].splitlines():
+        symbol = label.match(line)
+        if symbol:
+            if symbol[1] in edges:
+                node = symbol[1]
+            elif symbol[1].startswith("__end_of_"):
+                node = None
+        jump = rom_call.match(line)
+        if node and jump:
+            edges[node].add(jump[1])
+    for target in ("stringdir", "stringtab"):
+        if any(target in children for children in edges.values()):
+            edges.setdefault(target, set())
+
     @lru_cache(None)
     def longest(name):
         return (name,) + max((longest(child) for child in sorted(edges[name])),

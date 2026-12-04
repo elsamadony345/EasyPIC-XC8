@@ -10,6 +10,8 @@
 
 * Added signed min/max and hexadecimal parsing and mapped the standard utilities.
 
+* Added whole-degree sine and cosine scaled by 1000.
+
 * Added integer sprintf, sprinti and sprintl with decimal width and zero-padding.
 
 * Completed decimal, hex, BCD and single-precision conversions, with 16-bit decimal parsing.

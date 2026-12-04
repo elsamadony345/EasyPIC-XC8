@@ -63,6 +63,7 @@
 #include "easypic/conversions.h"
 #include "easypic/sprint.h"
 #include "easypic/stdlib.h"
+#include "easypic/trigonometry.h"
 #include "easypic/lcd.h"
 #include "easypic/uart.h"
 #include "easypic/adc.h"

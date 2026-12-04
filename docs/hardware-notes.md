@@ -221,13 +221,14 @@ without calls in the compile fixture. They use no peripheral or timer.
 Connect RC6 to the RX of a 5 V compatible serial adapter and join grounds.
 The `string` example prints `blue` at 9600 8N1. It uses 200/167 words at
 -O0/-O2 and 30 bytes of RAM at both. The fixture calling all 19 operations uses
-1361/1187 words and 58 bytes. The routines use no peripherals or timers.
+2162/1929 words and 60 bytes with both flash and RAM sources. The routines use no peripherals or timers.
 
 | Internal calls at both levels | Routines |
 |---:|---|
-| 0 | memchr, memcmp, memcpy, memmove, memset, strcat, strchr, strcmp, strcpy, strlen, strncat, strncmp, strncpy |
-| 1 | strcspn, strpbrk, strrchr, strspn, strstr |
-| 2 | strtok |
+| 0 | memset |
+| 1 | memchr, memcmp, memcpy, memmove, strcat, strchr, strcmp, strcpy, strlen, strncat, strncmp, strncpy |
+| 2 | strcspn, strpbrk, strrchr, strspn, strstr |
+| 3 | strtok |
 
 ### Standard integer and conversion utilities
 
@@ -241,3 +242,12 @@ The utilities themselves use no timer or I/O.
 | 0 | abs, labs, max, min, srand, xtoi |
 | 1 | atoi, atol, div, ldiv, rand, uldiv |
 | 2 | atof (XC8 strtof) |
+
+### Integer trigonometry
+
+Connect RB1 through a 1 kΩ resistor and an LED to ground. Both 45-degree
+projections round to 707 and the example lights the LED. It uses 501/458
+program words at -O0/-O2 and 24 RAM bytes. Both `sinE3` and `cosE3` reach
+two internal calls when reading the quarter-wave table. The XC8 call graph
+omits the ROM dispatch instruction. The measurement tool includes it from
+the assembly listing. Neither function uses a timer.

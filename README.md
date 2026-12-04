@@ -44,6 +44,7 @@ void main(void) {
 | Character classification | Mapped the PIC character predicates and case conversions to XC8 | Host, XC8 and gpsim |
 | String and memory functions | 19 XC8 `<string.h>` routines | All built, delimiter lookup simulated |
 | Standard utilities | Added signed min/max and hexadecimal parsing and mapped the standard utilities | Host, XC8 and gpsim |
+| Integer trigonometry | Added whole-degree sine and cosine scaled by 1000 | Host, XC8 and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

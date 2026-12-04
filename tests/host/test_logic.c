@@ -137,6 +137,17 @@ int main(void) {
               && xtoi("10000") == 0 && xtoi("xyz") == 0, "16-bit signed hex prefixes");
     }
 
+    {
+        unsigned int mismatches = 0;
+        for (unsigned int angle = 0; angle < 720; ++angle) {
+            double radians = angle * (3.14159265358979323846 / 180.0);
+            if (sinE3(angle) != lround(1000.0 * sin(radians)) ||
+                cosE3(angle) != lround(1000.0 * cos(radians))) ++mismatches;
+        }
+        CHECK(!mismatches && sinE3(65535u) == 259 && cosE3(65535u) == 966,
+              "whole-degree trigonometry, two full periods and maximum PIC input");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

@@ -106,6 +106,12 @@ returns an unsigned 16-bit value and accepts leading ASCII whitespace, an
 optional sign, and hexadecimal digits. It stops at the first other character.
 Each argument is evaluated once.
 
+## Integer trigonometry
+
+Pass an unsigned angle in degrees to `sinE3(angle)` or `cosE3(angle)`.
+The signed integer result is the nearest thousandth, so `sinE3(30)`
+returns 500. Both functions accept the full 16-bit input range.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

@@ -206,6 +206,11 @@ def sc_stdlib(hexf):
     return reply == b"511", repr(reply)
 
 
+def sc_trigonometry(hexf):
+    events, _ = run_gpsim(hexf, 50000, ["portb"])
+    return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sinE3(45) = cosE3(45) = 707"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -362,6 +367,7 @@ SCENARIOS = {
     "ctype": sc_ctype,
     "string": sc_string,
     "stdlib": sc_stdlib,
+    "trigonometry": sc_trigonometry,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
