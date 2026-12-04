@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added a four-byte framed link with software or hardware UART transmission, interrupt-driven UART1 reception and checksum resynchronization.
+
 * Added page-aware reads and writes for the 24C32–24C512 I²C EEPROM family.
 
 * Added the DFPlayer Mini transmit queue and numbered MP3-folder playback (command 0x12).

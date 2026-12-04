@@ -706,3 +706,25 @@ The 32/64-kbit chips use 32-byte pages, 128/256 use 64-byte pages, and
 512 uses 128-byte pages. gpsim verified the two writes and sequential
 read on a 24C256 model. A separate host model enforced page wrap and
 busy NACKs. Physical testing is pending.
+
+### Four-byte UART link
+
+Use one PIC for the `link_tx` example and one for `link`. Connect RD7 on
+the transmitter to RC7 on the receiver with a common ground and matching
+logic levels. The transmitter sends `AA 41 12 06` at 9600 8N1 every
+half second. The receiver displays 0x12 on PORTD and toggles RB0 for each
+accepted frame. A TTL serial source can supply those four binary bytes in
+place of the transmitter. Hardware TX mode uses RC6.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
+|---|---:|---:|
+| UART1 receiver | 1410/1318 | 92/92 |
+| Software TX example | 1056/1031 | 64/64 |
+| Hardware TX compile fixture | 1028/1001 | 58/58 |
+
+Internal depths are 1 for receiver `Link_Init`, 0 for transmitter
+`Link_Init`, 1 for `Link_Send` on either transport, 0 for `Link_Poll`
+and 0 for the `Link_RxIsr` expansion. The default receiver state uses
+22 bytes. Transmitter-only builds allocate no receive queue. gpsim
+decoded the RD7 signal and recovered two frames after a corrupted prefix
+on RC7. Physical testing is pending.

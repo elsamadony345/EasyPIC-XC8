@@ -251,7 +251,7 @@ static unsigned char ep_fp_capture(unsigned char buffer) {
     return ep_fp_touch(buffer);
 }
 
-#define EP_FP_RESOURCES EP_UART_RESOURCES; EP_CLAIM(uart1_protocol, ep_r307)
+#define EP_FP_RESOURCES EP_UART_RESOURCES; EP_CLAIM(uart1_protocol, ep_r307); EP_CLAIM(uart1_rx_protocol, ep_r307)
 #define EP_FP_PUBLIC(call) EP_CHECKED((ep_fp_reserve(), (call)), EP_FP_RESOURCES)
 #define fp_cmd   (*((ep_fp_reserve(), &ep_fp_state.command)))
 #define fp_reply (*((ep_fp_reserve(), &ep_fp_state.reply)))

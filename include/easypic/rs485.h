@@ -7,7 +7,7 @@
 #define RS485_rxtx_pin EP_PORTD.F2
 #define RS485_rxtx_pin_direction EP_TRISD.F2
 #endif
-#define EP_RS_RESOURCES EP_UART_RESOURCES; EP_CLAIM(uart1_protocol, ep_rs_dir); EP_PIN_CLAIM(RS485_rxtx_pin, ep_rs_dir)
+#define EP_RS_RESOURCES EP_UART_RESOURCES; EP_CLAIM(uart1_protocol, ep_rs_dir); EP_CLAIM(uart1_rx_protocol, ep_rs_dir); EP_PIN_CLAIM(RS485_rxtx_pin, ep_rs_dir)
 #define EP_RS_START 0x96u
 #define EP_RS_STOP  0xa9u
 #define EP_RS_ESC   0x7du

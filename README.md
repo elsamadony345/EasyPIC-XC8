@@ -37,6 +37,8 @@ void main(void) {
 
 [Release measurements, commits and bench procedures](docs/release-0.5.0.md)
 
+[Part B driver measurements, call depths and bench wiring](docs/part-b-drivers.md)
+
 | Module | API | Status |
 |---|---|---|
 | MFRC522 reader (extension) | `RFID_Init`, `RFID_GetCard`, `RC522_*` | Unreleased. XC8, register-model and gpsim coverage |
@@ -45,6 +47,7 @@ void main(void) {
 | Timer1 servo (extension) | `Servo_Init`, `Servo_Set_us`, `SERVO_ISR` | 1–2 independent 50 Hz outputs |
 | DFPlayer Mini (extension) | `DF_Init`, `DF_Task`, `DF_PlayMp3Folder`, `DF_PlayTrack`, volume and frame access | Queued UART1 audio commands |
 | AT24C serial EEPROM (extension) | `AT24C_Init`, `AT24C_Ready`, `AT24C_Read`, `AT24C_Write` | 32–512 kbit, page writes and ACK polling |
+| Framed link (extension) | `Link_Init`, `Link_Send`, `Link_Poll`, `Link_RxIsr` | Software/hardware TX, interrupt-driven UART1 RX |
 | Pins & ports | `RB1_bit`, `TRISB1_bit`, `PORTB_F1`, `PORTB.F1` (dot mode), `Button()` | XC8 + gpsim, including contact bounce |
 | Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |

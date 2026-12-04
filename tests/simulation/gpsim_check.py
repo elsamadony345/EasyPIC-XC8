@@ -602,6 +602,31 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_link(hexf):
+    # A damaged partial frame runs into a valid start one byte early.
+    stream = bytes.fromhex("01 aa 41 aa 42 31 26 aa 11 22 66")
+    mid = "\n".join(f"break c {9000 + i*6500}\nrun\nU1.tx = {b}" for i, b in enumerate(stream))
+    ev, _ = run_gpsim(hexf, 100000, ["portd", "portb"], uart_peer(), mid)
+    args = [v for _, v in series(ev, "portd")]
+    toggles = [v & 1 for _, v in changes(series(ev, "portb"))]
+    return args == [0, 0x31, 0x22] and toggles == [0, 1, 0], f"decoded arguments {args}, RB0 {toggles}"
+
+
+def sc_link_tx(hexf):
+    ev, _ = run_gpsim(hexf, 26000, ["portd"])
+    edges = changes([(cy, (v >> 7) & 1) for cy, v in series(ev, "portd")])
+    limit, data = 0, []
+    for _ in range(4):
+        start = next((c for (p, a), (c, b) in zip(edges, edges[1:]) if c > limit and a and not b), None)
+        if start is None: break
+        bits = [next(b for c, b in reversed(edges) if c <= start + (i + 0.5) * 520.83)
+                for i in range(10)]
+        if bits[0] or not bits[-1]: break
+        data.append(sum(bits[i+1] << i for i in range(8)))
+        limit = start + 9.5 * 520.83
+    return data == [0xaa, 0x41, 0x12, 6], f"RD7 9600 8N1 frame {data}"
+
+
 def sc_dfplayer(hexf):
     ev, _ = run_gpsim(hexf, 5800000, ["txreg"])
     tx = bytes(v for _, v in series(ev, "txreg"))
@@ -887,6 +912,8 @@ SCENARIOS = {
     "servo": sc_servo,
     "dfplayer": sc_dfplayer,
     "at24c": sc_at24c,
+    "link": sc_link,
+    "link_tx": sc_link_tx,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

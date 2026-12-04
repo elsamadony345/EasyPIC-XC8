@@ -560,3 +560,27 @@ write can have programmed a prefix, and a failed read can have delivered
 a prefix to the caller. Writes split on physical page boundaries and
 ACK-poll through completion of the final page. Reads use a repeated
 START and NACK the last byte. The driver allocates no page buffer.
+
+## Four-byte framed link
+
+Define `LINK_MODE` above the include. Each image uses one direction and
+frames consist of `0xAA, type, arg, type ^ arg ^ 0x55`. Every octet value
+is available to the application as a type or argument.
+
+| Mode | Setup and calls |
+|---|---|
+| `LINK_UART_RX` (default) | `Link_Init()` sets up UART1, enables RCIE/PEIE and preserves GIE. Call `Link_RxIsr()` from the interrupt handler and enable GIE in the application. Call `Link_Poll(&type,&arg)` in the foreground. It returns 1 for one valid frame and sets the two outputs. |
+| `LINK_UART_TX` | `Link_Init()` configures the hardware UART and `Link_Send(type,arg)` sends four bytes on RC6. |
+| `LINK_SOFT_TX` | Define `SOFT_UART_TX` and its direction. `Link_Init()` configures the software UART and `Link_Send(type,arg)` transmits the same frame. |
+
+`LINK_BAUD` defaults to 9600. Match the software UART baud when using
+software TX. The hardware receiver can coexist with DFPlayer TX at 9600.
+If UART1 already has the requested asynchronous receive settings,
+`Link_Init()` retains its hardware FIFO. Initialization resets the parser
+and its software queue. Set `LINK_QSIZE` to 8, 16 (default) or 32 bytes.
+The ring holds one fewer usable byte. Drain it often enough for the baud.
+
+On a checksum mismatch the parser retains an embedded start marker.
+On a receive overrun, framing error or ring overflow it discards the
+ambiguous backlog and resumes on the next start after polling. The XOR
+check and start byte do not uniquely distinguish every damaged stream.

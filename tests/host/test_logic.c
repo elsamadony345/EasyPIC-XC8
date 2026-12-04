@@ -394,8 +394,44 @@ static void sensor_write(unsigned char value) {
 }
 #endif
 
+#ifdef EP_TEST_LINK_ONLY
+static void link_bytes(const unsigned char *bytes, unsigned char count) {
+    for (unsigned char i=0; i<count; ++i) {
+        EP_RCREG.value = bytes[i];
+        EP_PIR1.F5 = 1;
+        Link_RxIsr();
+        EP_PIR1.F5 = 0;
+    }
+}
+#endif
+
 int main(void) {
-#ifdef EP_TEST_AT24C_ONLY
+#ifdef EP_TEST_LINK_ONLY
+    unsigned char type=1, arg=2;
+    const unsigned char good[] = {0xaa, 0x41, 0x12, 0x06};
+    const unsigned char overlap[] = {0xaa, 0xaa, 0x41, 0x12, 0x06};
+    const unsigned char marker_data[] = {0xaa, 0xaa, 0xaa, 0x55, 0xaa, 0xfe, 1, 0xaa};
+    Link_Init();
+    CHECK(EP_PIE1.F5 && EP_INTCON.F6 && !EP_INTCON.F7 && EP_SPBRG.value == 129, "receiver and IRQ setup");
+    link_bytes(good,2);
+    CHECK(!Link_Poll(&type,&arg) && type==1 && arg==2, "partial frame preserves outputs");
+    link_bytes(good+2,2);
+    CHECK(Link_Poll(&type,&arg) && type==0x41 && arg==0x12 && !Link_Poll(&type,&arg), "finish partial frame");
+    link_bytes(overlap,5);
+    CHECK(Link_Poll(&type,&arg) && type==0x41 && arg==0x12, "checksum failure retains embedded start");
+    link_bytes(marker_data,8);
+    CHECK(Link_Poll(&type,&arg) && type==0xaa && arg==0xaa &&
+          Link_Poll(&type,&arg) && type==0xfe && arg==1, "marker allowed in every field");
+    link_bytes(good,3); (void)Link_Poll(&type,&arg);
+    EP_RCSTA.F2=1; link_bytes(good+3,1); EP_RCSTA.F2=0;
+    CHECK(!Link_Poll(&type,&arg), "framing error abandons partial frame");
+    for(unsigned int i=0; i<5; ++i) link_bytes(good,4);
+    CHECK(!Link_Poll(&type,&arg), "overflow discards ambiguous backlog");
+    EP_RCSTA.F1=1; link_bytes(good,1); EP_RCSTA.F1=0;
+    CHECK(!Link_Poll(&type,&arg) && EP_RCSTA.F4, "overrun restarts receiver");
+    link_bytes(good,4);
+    CHECK(Link_Poll(&type,&arg) && arg==0x12, "recovery accepts next complete message");
+#elif defined(EP_TEST_AT24C_ONLY)
     unsigned char data[44], got[44];
     for (unsigned char i=0; i<sizeof data; ++i) data[i] = 17+i;
     AT24C_Init();

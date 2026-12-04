@@ -368,3 +368,7 @@ The `DF_*` operations send DFPlayer UART commands, including both global-index a
 ## AT24C extension
 
 The `AT24C_*` functions access external 16-bit-address EEPROMs through the MSSP I²C master.
+
+## Framed link extension
+
+The `Link_*` API provides application-neutral one-way messages over a software transmitter or UART1.
