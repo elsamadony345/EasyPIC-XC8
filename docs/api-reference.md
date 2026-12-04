@@ -63,6 +63,22 @@ Not included on purpose: STATUS, PCL, PCLATH, FSR, INDF (the compiler owns them)
 right-aligned, space padded. `Ltrim(txt)` strips leading spaces in place and returns `txt`.
 `Dec2Bcd(u8)`, `Bcd2Dec(u8)`.
 
+Zero-padded decimal routines `WordToStrWithZeros`, `IntToStrWithZeros`,
+`LongWordToStrWithZeros` and `LongIntToStrWithZeros` take the same buffer
+sizes as their space-padded counterparts. `LongToStrWithZeros` aliases the signed
+long form. Negative numbers have a leading minus sign. The six `*ToHex` names
+write uppercase hexadecimal with 2/4/8 digits for an 8/16/32-bit input.
+Allocate one additional byte for the terminator. Signed hex uses the bit pattern.
+
+`Rtrim` removes trailing ASCII spaces in place. `StrToWord` and `StrToInt`
+parse a decimal prefix with optional leading whitespace and sign, modulo 65536.
+`Dec2Bcd16` and `Bcd2Dec16` convert four packed decimal digits (0–9999).
+
+`FloatToStr(value, out)` requires 14 bytes. It truncates the exact binary32
+value to seven significant decimal digits and strips trailing fractional zeros.
+Exponents below −4 or above 6 use scientific notation. Return codes are 0 for
+finite values, 1 for positive infinity, 2 for negative infinity and 3 for NaN.
+
 ## LCD (mikroC Lcd library)
 
 LCD output and positioning use at most three internal calls on XC8.

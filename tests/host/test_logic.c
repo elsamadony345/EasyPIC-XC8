@@ -59,6 +59,27 @@ int main(void) {
     CHECK(LCD_D4 && !LCD_D5 && LCD_D6 && !LCD_D7 && !LCD_EN && LCD_RS,
           "LCD data transfer latches low nibble 5");
     CHECK(mock_cycles == 270u, "LCD byte sends two 2 us pulses and waits 50 us");
+    STR(WordToStrWithZeros, 437, "00437", 6);
+    STR(IntToStrWithZeros, -3276, "-03276", 7);
+    STR(LongToStrWithZeros, -1L, "-0000000001", 12);
+    STR(LongWordToStrWithZeros, 0UL, "0000000000", 11);
+    STR(ByteToHex, 0, "00", 3); STR(ShortToHex, -1, "FF", 3);
+    STR(WordToHex, 0xCAFE, "CAFE", 5); STR(IntToHex, -2, "FFFE", 5);
+    STR(LongWordToHex, 0x1234AFC0UL, "1234AFC0", 9); STR(LongIntToHex, -1L, "FFFFFFFF", 9);
+    { char b[] = "   "; CHECK(Rtrim(b) == b && !*b, "Rtrim all spaces"); }
+    CHECK(StrToWord(" -1!") == 65535 && StrToInt(" -32768xy") == -32768, "16-bit signed parsing");
+    CHECK(Dec2Bcd16(9876) == 0x9876 && Bcd2Dec16(0x9876) == 9876, "four decimal digits");
+    {
+        char b[14]; union { uint32_t u; float f; } v;
+        CHECK(FloatToStr(-374.2f, b) == 0 && !strcmp(b,"-374.2"), "fixed float: %s", b);
+        CHECK(FloatToStr(123.456789f,b) == 0 && !strcmp(b,"123.4567"), "truncation: %s", b);
+        CHECK(FloatToStr(0.000001234f,b) == 0 && !strcmp(b,"1.234e-6"), "small float: %s", b);
+        v.u = UINT32_C(0x7f800000); CHECK(FloatToStr(v.f,b) == 1, "positive infinity");
+        v.u = UINT32_C(0xff800000); CHECK(FloatToStr(v.f,b) == 2, "negative infinity");
+        v.u = UINT32_C(0x7fc00001); CHECK(FloatToStr(v.f,b) == 3, "NaN");
+        v.u = 1; CHECK(!FloatToStr(v.f,b) && !strcmp(b,"1.401298e-45"), "smallest subnormal: %s", b);
+        v.u = UINT32_C(0x7f7fffff); CHECK(!FloatToStr(v.f,b) && !strcmp(b,"3.402823e38"), "largest finite: %s", b);
+    }
     ADC_Init_Advanced(_ADC_AN0_ONLY);
     CHECK(EP_ADCON0.F0 && (EP_ADCON1.value & 0x8F) == 0x8E, "ADC enabled, right aligned, AN0");
     ADC_Init();

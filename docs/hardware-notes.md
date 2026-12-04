@@ -184,3 +184,11 @@ The `soft_uart` example uses 267/223 program words and 17/17 RAM bytes at -O0/-O
 
 - 0 internal calls — `Soft_UART_Read`, `Soft_UART_Write`.
 - 1 internal calls — `Soft_UART_Write_Text`.
+
+### Numeric conversions
+
+The `conversions` example uses 1892/1697 program words and 135/135 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 1865/1677 words and 130/130 bytes.
+
+- 0 internal calls — `Ltrim`, `Rtrim`.
+- 1 internal calls — `Bcd2Dec`, `Bcd2Dec16`, `ByteToHex`, `Dec2Bcd`, `Dec2Bcd16`, `FloatToStr`, `IntToHex`, `LongIntToHex`, `LongWordToHex`, `ShortToHex`, `WordToHex`.
+- 2 internal calls — `ByteToStr`, `IntToStr`, `IntToStrWithZeros`, `LongIntToStrWithZeros`, `LongToStr`, `LongWordToStr`, `LongWordToStrWithZeros`, `ShortToStr`, `StrToInt`, `StrToWord`, `WordToStr`, `WordToStrWithZeros`.

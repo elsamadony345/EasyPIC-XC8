@@ -187,6 +187,12 @@ def uart_peer():
                        "U1.rxbaud = 9600", "U1.txbaud = 9600"])
 
 
+def sc_conversions(hexf):
+    ev, _ = run_gpsim(hexf, 550000, ["txreg"])
+    text = bytes(v for _, v in series(ev, "txreg"))
+    return text == b"00437\r\n-03276\r\nBEEF\r\n123.4567\r\n", repr(text)
+
+
 def sc_soft_uart(hexf):
     # RX idles high; a falling edge on INT interrupts the pending read.
     extra = "\n".join(["stimulus asynchronous_stimulus", "initial_state 1", "start_cycle 0",
@@ -322,6 +328,7 @@ SCENARIOS = {
     "resources": sc_resources,
     "adc": sc_adc_threshold,
     "uart": sc_uart_text,
+    "conversions": sc_conversions,
     "soft_uart": sc_soft_uart,
     "button": sc_button_bounce,
     "blink_rb1": lambda h: sc_blink(h),

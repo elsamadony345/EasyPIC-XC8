@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Completed decimal, hex, BCD and single-precision conversions, with 16-bit decimal parsing.
+
 * Added interrupt-driven cancellation of a pending software UART receive.
 
 * Added delimiter-based UART1 text input and fixed-port UART aliases.
