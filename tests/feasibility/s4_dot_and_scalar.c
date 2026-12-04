@@ -1,3 +1,4 @@
+/* EXPECT-ERROR: assigning to 'volatile ep_reg8_t' */
 /* Spike 4 (EXPECTED TO FAIL): dot syntax AND scalar assignment on the same name.
    Proves that a plain C header cannot give both PORTB.F1 and PORTB = 0xFF. */
 #pragma config FOSC = HS, WDTE = OFF, PWRTE = ON, BOREN = ON, LVP = OFF, CPD = OFF, WRT = OFF, CP = OFF

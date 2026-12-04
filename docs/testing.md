@@ -64,3 +64,17 @@ bit); the UART check therefore requires >= 9 bit-times between bytes, which prov
 * Real hardware (PIC16F877A + HD44780 + L298N).
 * `PWM` output waveform on the pin (registers verified; pin waveform not sampled).
 * `UART1_Tx_Idle`, `Lcd_Custom_Char`, `Delay_Cyc`, 20x4 LCD rows 3-4: build only.
+
+## Local verification from 0.4.0 onward
+
+The verifier rebuilds the source matrix at both optimization levels. A normal build
+must emit a HEX, map, and listing with zero warnings. Each negative fixture carries
+an `EXPECT-ERROR` marker matched against compiler error diagnostics. The historical
+warning probes in `tests/feasibility` have narrowly named diagnostic exceptions.
+Warning 1393 always fails the run. Each standalone example has a ceiling of
+4,096 program words and 184 RAM bytes. The machine-readable inputs and per-build
+logs are under `build/xc8-O0` and `build/xc8-O2`. A failure exits nonzero.
+
+On macOS run `brew install gpsim`. The simulation script links Homebrew's static
+device-module archive into a temporary loadable library for the UART and analog
+scenarios. A custom installation can set `GPSIM_MODULE_LIBRARY` to its device library.

@@ -7,12 +7,28 @@
 At 20 MHz one instruction cycle = 200 ns, so 1 ms = 5000 cycles, 1 s = 5,000,000.
 Each scenario logs writes to chosen registers and asserts on values and timing.
 """
-import argparse, json, pathlib, re, subprocess, sys, tempfile
+import argparse, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 CYC_PER_MS = 5000          # 20 MHz / 4
 TOL = 0.002                # 0.2 % timing tolerance for constant delays
 
 # ----------------------------------------------------------------------------- gpsim
+def module_library(directory):
+    """Homebrew supplies the optional devices as a static archive on macOS."""
+    if os.environ.get("GPSIM_MODULE_LIBRARY"):
+        return os.environ["GPSIM_MODULE_LIBRARY"]
+    if sys.platform == "darwin" and shutil.which("brew"):
+        prefix = subprocess.check_output(["brew", "--prefix", "gpsim"], text=True).strip()
+        archive = pathlib.Path(prefix) / "lib/libgpsim_modules.a"
+        if archive.is_file():
+            library = pathlib.Path(directory) / "libgpsim_modules.dylib"
+            subprocess.run(["clang++", "-dynamiclib", "-undefined", "dynamic_lookup",
+                            "-Xlinker", "-force_load", "-Xlinker", str(archive),
+                            "-o", str(library)], check=True)
+            return str(library)
+    return "libgpsim_modules"
+
+
 def run_gpsim(hexfile, cycles, regs, extra="", mid=""):
     with tempfile.TemporaryDirectory() as td:
         td = pathlib.Path(td)
@@ -166,7 +182,7 @@ def sc_mikroc_style(hexf):
                 f"(want FF FE: whole-port then .F0=0) RD7 period ok={ok_t} timing violations={len(lcd.violations)}")
 
 def sc_uart(hexf):
-    extra = "\n".join(["module library libgpsim_modules", "module load usart U1", "node ntx nrx",
+    extra = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load usart U1", "node ntx nrx",
                        "attach ntx portc6 U1.RXPIN", "attach nrx portc7 U1.TXPIN",
                        "U1.rxbaud = 9600", "U1.txbaud = 9600"])
     # send "Hi!" into RC7 at 0.3 s (after the greeting), run on to 0.6 s
@@ -217,7 +233,7 @@ def sc_motor_single(hexf):
 
 def analog_source(volts, pin="porta0"):
     """gpsim 'pullup' module used as an ideal voltage source (1 k) on an analog pin."""
-    return "\n".join(["module library libgpsim_modules", "module load pullup VSRC",
+    return "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup VSRC",
                       f"VSRC.voltage = {volts}", "VSRC.resistance = 1000", "node nan",
                       f"attach nan {pin} VSRC.pin"])
 
@@ -287,4 +303,6 @@ def main():
     return 0 if all(r[1] for r in results) else 1
 
 if __name__ == "__main__":
-    sys.exit(main())
+    with tempfile.TemporaryDirectory() as directory:
+        MODULE_LIBRARY = module_library(directory)
+        sys.exit(main())

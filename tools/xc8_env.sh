@@ -1,31 +1,27 @@
 #!/bin/bash
-# Shared XC8 discovery for EasyPIC-XC8 scripts (macOS bash 3.2 compatible).
-# Override with:  XC8=/path/to/xc8-cc  DFP=/path/to/PIC16Fxxx_DFP/<ver>/xc8
+# Source from bash. XC8 and DFP may be overridden, including paths with spaces.
 EP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-XC8="${XC8:-}"; MCU="${MCU:-16F877A}"
-if [ -z "$XC8" ]; then
-  for c in /Applications/microchip/xc8/v4.00/bin/xc8-cc \
-           $(ls -d /Applications/microchip/xc8/v*/bin/xc8-cc /opt/microchip/xc8/v*/bin/xc8-cc 2>/dev/null | sort -r); do
-    if [ -x "$c" ]; then XC8="$c"; break; fi
-  done
-fi
-if [ -z "$XC8" ] || [ ! -x "$XC8" ]; then
-  echo "ERROR: xc8-cc not found. Set XC8=/path/to/xc8-cc" >&2; exit 2
-fi
 MCU="${MCU:-16F877A}"
-find_dfp() {
-  for base in "$HOME/.mchp_packs/Microchip/PIC16Fxxx_DFP" \
-              /Applications/microchip/mplabx/v*/packs/Microchip/PIC16Fxxx_DFP \
-              /opt/microchip/mplabx/v*/packs/Microchip/PIC16Fxxx_DFP; do
-    [ -d "$base" ] && ls -d "$base"/*/xc8 2>/dev/null
-  done | sort | tail -1
-}
-# Decide whether a DFP is needed: try a 3-line program without one first.
-if [ -z "${DFP+x}" ]; then
-  _t="$(mktemp -d)"; printf '#include <xc.h>\nvoid main(void){ TRISB = 0; while(1){} }\n' > "$_t/t.c"
-  if "$XC8" -mcpu=$MCU -o "$_t/t.elf" "$_t/t.c" >"$_t/log" 2>&1; then DFP=""
-  else DFP="$(find_dfp)"; fi
-  rm -rf "$_t"
+if [ -z "${XC8:-}" ]; then
+  XC8=/Applications/microchip/xc8/v4.00/bin/xc8-cc
+  if [ ! -x "$XC8" ]; then
+    XC8=$(find /Applications/microchip /opt/microchip -type f -name xc8-cc 2>/dev/null | sort | tail -1)
+  fi
 fi
-DFP_ARG=""; [ -n "$DFP" ] && DFP_ARG="-mdfp=$DFP"
-export XC8 DFP DFP_ARG MCU EP_ROOT
+if [ ! -x "$XC8" ]; then
+  echo "ERROR: set XC8 to the path of xc8-cc" >&2
+  return 2
+fi
+if [ -z "${DFP+x}" ]; then
+  DFP=$(find "$HOME/.mchp_packs" /Applications/microchip/mplabx /opt/microchip/mplabx \
+    -type d -path '*/PIC16Fxxx_DFP/*/xc8' -prune -print 2>/dev/null |
+    python3 -c 'import sys; from pathlib import Path
+paths = [Path(s.rstrip("\n")) for s in sys.stdin]
+print(max(paths, key=lambda p: tuple(int(x) for x in p.parent.name.split(".")), default=""))')
+fi
+DFP_ARGS=()
+if [ -n "$DFP" ]; then
+  [ -d "$DFP" ] || { echo "ERROR: DFP directory missing: $DFP" >&2; return 2; }
+  DFP_ARGS=("-mdfp=$DFP")
+fi
+export XC8 DFP MCU EP_ROOT
