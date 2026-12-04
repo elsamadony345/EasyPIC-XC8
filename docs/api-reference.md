@@ -498,6 +498,9 @@ analog pins to digital mode before initialization.
 
 - `Sonar_ReadMM(s)` measures one echo in millimetres. `SONAR_NONE` means
   invalid index or timeout. Space triggers at least 60 ms apart.
+  `SONAR_ECHO_TIMEOUT_US` sets the maximum high time (1–50000 µs, default
+  24000), rounded up to a Timer0 wrap. Define `SONAR_TRUNCATE_MM` to
+  discard fractional millimetres. The default rounds to the nearest millimetre.
 - `Sonar_Calibrate()` takes five readings per channel, 60 ms apart, and
   stores the longest valid floor distance. `SONAR_FALLBACK_MM` defaults to
   1000 when calibration gets no echo. `Sonar_FloorMM(s)` reads the reference.
@@ -517,9 +520,13 @@ the application's GIE setting. The ISR checks both TMR1IE and TMR1IF.
 `Servo_Set_us(channel, us)` sets a zero-based output to a pulse width
 in microseconds, limited to 500–2500. Invalid channels have no effect.
 It updates a 16-bit tick count atomically. A new width takes effect at
-the next pulse on that channel. The two outputs start in separate 10 ms
+the next pulse on that channel. The two outputs default to separate 10 ms
 slots of each 20 ms frame. Inside the Timer1 interrupt branch,
 `SERVO_FRAME_START` signals the start of the first slot after `SERVO_ISR()`.
+
+For two channels, define `SERVO_ALIGNED` to latch both widths on a common
+rising edge. Equal widths share a falling edge. Allow enough time between
+unequal falling edges for your interrupt handler to complete.
 
 Set `SERVO_COUNT` to 1 (default) or 2. Outputs default to RB0 and RB1.
 To reroute one, define `SERVO_PIN1` and `SERVO_PIN1_Direction` together

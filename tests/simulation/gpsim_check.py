@@ -634,9 +634,9 @@ def sc_dfplayer(hexf):
     return tx == wanted, f"volume 18 and /MP3/0001.mp3: {tx.hex(' ')}"
 
 
-def sc_servo(hexf):
+def sc_servo(hexf, phase_cycles=50000):
     ev, _ = run_gpsim(hexf, 370000, ["portb"])
-    results = []
+    results, rising = [], []
     for mask, target in [(1, 5000), (2, 10000)]:
         edges = changes([(cy, bool(v & mask)) for cy, v in series(ev, "portb")])
         rises = [cy for cy, level in edges if level]
@@ -645,7 +645,11 @@ def sc_servo(hexf):
         ok = (len(widths) >= 3 and len(periods) >= 2 and all(abs(w-target) < 150 for w in widths)
               and all(abs(t-100000) < 650 for t in periods))
         results.append((ok, widths, periods))
-    return all(r[0] for r in results), f"RB0/RB1 widths and periods in cycles: {results}"
+        rising.append(rises)
+    offsets = [b-a for a, b in zip(*rising)]
+    phase_ok = len(offsets) >= 3 and all(abs(t-phase_cycles) < 400 for t in offsets)
+    return phase_ok and all(r[0] for r in results), f"RB0/RB1 widths, periods {results}, offsets {offsets}"
+
 
 
 def sc_hcsr04(hexf):
@@ -910,6 +914,7 @@ SCENARIOS = {
     "r307": sc_r307,
     "hcsr04": sc_hcsr04,
     "servo": sc_servo,
+    "servo_aligned": lambda hexf: sc_servo(hexf, phase_cycles=0),
     "dfplayer": sc_dfplayer,
     "at24c": sc_at24c,
     "link": sc_link,

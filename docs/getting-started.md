@@ -10,6 +10,12 @@
 3. Configure pins (LCD, motor) with `#define`s **above** the include, the way mikroC uses
    an `sbit ... at` block.
 
+For flash-constrained builds, define `EASYPIC_CORE_ONLY` above `EasyPIC.h`.
+This loads device definitions, configuration, resource checks, delays and GPIO.
+Include the headers for your peripherals next, followed by their device drivers.
+For example, include `easypic/uart.h` then `easypic/r307.h` for a fingerprint
+reader. This excludes lookup tables that XC8 can retain from unrelated modules.
+
 ## Pin and port access
 
 ```c

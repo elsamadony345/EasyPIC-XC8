@@ -18,6 +18,7 @@
  * Options - #define them BEFORE including this file:
  *   EASYPIC_NO_CONFIG     you write your own #pragma config (otherwise safe defaults are set:
  *                         HS/XT oscillator from _XTAL_FREQ, watchdog OFF, LVP OFF, PWRT ON)
+ *   EASYPIC_CORE_ONLY      include individual module headers after the device, delay and GPIO core
  *   EASYPIC_DOT_SYNTAX    exact mikroC dot syntax: PORTB.F1 = 1; whole byte = PORTB.value
  *   LCD_RS, LCD_EN, ...   LCD pins (see easypic/lcd.h)      MOTOR1_..., MOTOR2_... (motor.h)
  *   SOFT_UART_TX, ...     software UART pins and baud (easypic/soft_uart.h)
@@ -60,6 +61,7 @@
 #include "easypic/config.h"
 #include "easypic/delay.h"
 #include "easypic/gpio.h"
+#ifndef EASYPIC_CORE_ONLY
 #include "easypic/conversions.h"
 #include "easypic/sprint.h"
 #include "easypic/stdlib.h"
@@ -105,6 +107,7 @@
 #include "easypic/dfplayer.h"
 #include "easypic/at24c.h"
 #include "easypic/link.h"
+#endif
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS
 #pragma warning pop

@@ -21,6 +21,10 @@
 #ifndef SONAR_FALLBACK_MM
 #define SONAR_FALLBACK_MM 1000u
 #endif
+/* Maximum echo high time in microseconds, rounded up to a Timer0 wrap. */
+#ifndef SONAR_ECHO_TIMEOUT_US
+#define SONAR_ECHO_TIMEOUT_US 24000UL
+#endif
 #define SONAR_NONE 0xffffu
 
 #if SONAR_COUNT >= 1
@@ -95,6 +99,7 @@ typedef struct {
 } ep_sonar_state_t;
 EP_DECLARE_STATE(ep_sonar_state_t, ep_sonar_state);
 static void ep_sonar_reserve(void) {
+    EP_STATIC_CHECK(SONAR_ECHO_TIMEOUT_US >= 1 && SONAR_ECHO_TIMEOUT_US <= 50000UL, sonar_invalid_echo_timeout);
     EP_STATIC_CHECK(SONAR_ON_COUNT >= 1 && SONAR_ON_COUNT <= 255, sonar_invalid_on_count);
     EP_STATIC_CHECK(SONAR_OFF_COUNT >= 1 && SONAR_OFF_COUNT <= 255, sonar_invalid_off_count);
     EP_STATIC_CHECK(SONAR_MARGIN_MM >= 0 && SONAR_MARGIN_MM < 65535UL, sonar_invalid_margin);
@@ -148,8 +153,14 @@ static unsigned char ep_sonar_echo(unsigned char s) {
 }
 #define EP_SONAR_PULSE(n) do { SONAR_TRIG##n = 1; Delay_us(10); SONAR_TRIG##n = 0; } while (0)
 /* With Fosc/4 divided by 16, a tick lasts 64/Fosc seconds. Bound
- * waiting for a rise to 4 ms and high time to 24 ms, rounded up to a wrap. */
+ * waiting for a rise to 4 ms and round the echo timeout up to a wrap. */
 #define EP_SONAR_WRAPS(ms) (((_XTAL_FREQ / 1000UL) * (ms) + 16383UL) / 16384UL)
+#define EP_SONAR_ECHO_WRAPS (((_XTAL_FREQ / 1000UL) * SONAR_ECHO_TIMEOUT_US + 16383999UL) / 16384000UL)
+#ifdef SONAR_TRUNCATE_MM
+#define EP_SONAR_ROUND 0UL
+#else
+#define EP_SONAR_ROUND 128UL
+#endif
 #define EP_SONAR_MM_Q8 ((2809856000UL + _XTAL_FREQ / 2) / _XTAL_FREQ)
 static unsigned int ep_sonar_read(unsigned char s) {
     unsigned char wraps = 0, low;
@@ -181,13 +192,13 @@ static unsigned int ep_sonar_read(unsigned char s) {
     while (ep_sonar_echo(s)) {
         if (EP_INTCON.F2) {
             EP_INTCON.F2 = 0;
-            if (++wraps >= EP_SONAR_WRAPS(24)) return SONAR_NONE;
+            if (++wraps >= EP_SONAR_ECHO_WRAPS) return SONAR_NONE;
         }
     }
     low = EP_TMR0.value;
     if (EP_INTCON.F2 && low < 128u) ++wraps;
     ticks = ((unsigned int)wraps << 8) | low;
-    return (unsigned int)(((unsigned long)ticks * EP_SONAR_MM_Q8 + 128UL) >> 8);
+    return (unsigned int)(((unsigned long)ticks * EP_SONAR_MM_Q8 + EP_SONAR_ROUND) >> 8);
 }
 #ifndef EP_SONAR_MEASURE
 #define EP_SONAR_MEASURE(s) ep_sonar_read(s)

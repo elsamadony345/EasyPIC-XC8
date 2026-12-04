@@ -632,7 +632,8 @@ driver preserves RBPU and INTEDG, disables the Timer0 interrupt, and
 polls T0IF. Clocks from 1 to 20 MHz are supported. Interrupts may run
 during ranging. Keep latency below a Timer0 wrap (819.2 µs at 20 MHz)
 and short relative to the echo. The rising-edge and high-time limits are
-4 and 24 ms respectively, rounded up to a whole wrap.
+4 and 24 ms by default, rounded up to a whole wrap. Set
+`SONAR_ECHO_TIMEOUT_US` to tune the high-time limit.
 
 | Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
 |---|---:|---:|
@@ -663,7 +664,7 @@ Timer1 runs at Fosc/4, prescaler 1:1. `Servo_Init` has internal depth 0,
 `Servo_Set_us` depth 1 including XC8 arithmetic, and `SERVO_ISR` depth 0.
 The listings also give depth 1 for setting a variable width at 18.432 MHz.
 The frame flag is a field read. State costs 6 bytes for one channel or 8
-for two. In gpsim the pulses lasted 1.018 and 2.018–2.019 ms with a
+for two (10 bytes with `SERVO_ALIGNED`). In gpsim the pulses lasted 1.018 and 2.018–2.019 ms with a
 20.063–20.066 ms period. Software interrupt latency adds to the scheduled
 timer intervals. Physical testing is pending.
 
