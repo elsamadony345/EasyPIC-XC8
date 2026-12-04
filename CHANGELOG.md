@@ -52,6 +52,8 @@
 
 * Added streaming integer PrintOut with a character callback.
 
+* Completed active-port selection and the unnumbered SPI operations.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

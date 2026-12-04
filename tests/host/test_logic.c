@@ -164,6 +164,11 @@ static unsigned char sd_card_byte(unsigned char v) {
 static char printed[64]; static unsigned char print_used;
 static void print_sink(char c) { if (print_used+1u<sizeof printed) printed[print_used++]=c; }
 #endif
+#ifdef EP_TEST_SPI_ACTIVE_ONLY
+static unsigned char active_byte;
+static unsigned char alternate_read(unsigned char b) {return b^0xa5;}
+static void alternate_write(unsigned char b) {active_byte=b;}
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -526,6 +531,10 @@ int main(void) {
     CHECK(!strcmp(printed,"[-012] 42/-12345 00000009 1a 1A Z pic %"),"PrintOut callback receives formatted characters");
     print_used=0; PrintOut(print_sink,"[%4s][%3c]","AB",'Z'); printed[print_used]=0;
     CHECK(!strcmp(printed,"[  AB][  Z]"),"character and string field width");
+#elif defined(EP_TEST_SPI_ACTIVE_ONLY)
+    SPI_Set_Active(alternate_read,alternate_write);
+    SPI_Write(SPI_Read(0xa0)); CHECK(active_byte==5,"SPI active handlers");
+    SPI_Set_Active(0,0); CHECK(ep_spi_route.read==SPI1_Read && ep_spi_route.write==SPI1_Write,"restore hardware routing");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

@@ -307,6 +307,10 @@ Call MM_Init before allocating. Malloc(size) returns a pointer or null. FreeMem(
 
 Pass a void callback taking one char, followed by the format and arguments. PrintOut sends each character directly to the callback. Its integer format grammar is shared with sprinti/sprintl. A UART callback is shown in the example. No line buffer is required.
 
+## Active SPI port
+
+SPI_Read and SPI_Write use SPI1 by default. SPI_Set_Active(read,write) takes a byte exchange and a byte write function. A null pair restores the hardware handlers. Numbered SPI1 calls continue to use the physical MSSP.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

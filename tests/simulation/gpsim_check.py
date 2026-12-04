@@ -588,6 +588,12 @@ def sc_printout(hexf):
     return data == b"ID=002A count=-7%", f"UART sink {data!r}"
 
 
+def sc_spi_active(hexf):
+    events, _=run_gpsim(hexf,85000,["sspbuf","txreg"])
+    spi=series(events,"sspbuf"); uart=series(events,"txreg")
+    return bool(spi and uart and spi[-1][1]==uart[-1][1]==0xa5), "0xA5 from the SSP and selected UART sink"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -768,6 +774,7 @@ SCENARIOS = {
     "mmc": sc_mmc,
     "memory_manager": sc_memory_manager,
     "printout": sc_printout,
+    "spi_active": sc_spi_active,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

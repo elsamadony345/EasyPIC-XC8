@@ -516,3 +516,15 @@ Wire RC6 to a 5 V-compatible serial receiver and join grounds. At 9600 8N1 the e
 The example uses 2150/1989 words and 119/119 RAM bytes at -O0/-O2.
 
 2 internal calls for `PrintOut`.
+
+### Active SPI port
+
+Connect RC6 to a compatible serial receiver and attach a logic analyzer to RC3/RC5. The example first sends 0xA5 through the MSSP, then selects an inverting reader and a serial writer. gpsim decoded 0xA5 on both peripherals. The callback body in this example adds one UART call.
+
+The example uses 1231/1171 words and 63/63 RAM bytes at -O0/-O2.
+
+0 internal calls for `reserve`, `select`.
+
+1 internal call for `read_active`.
+
+2 internal calls for `write_active`.

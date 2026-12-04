@@ -77,4 +77,35 @@ static void SPI1_Write(unsigned char data_out) {
 #define SPI1_Read(out) EP_CHECKED((SPI1_Read)(out), EP_SPI_RESOURCES)
 #define SPI1_Write(out) EP_CHECKED((SPI1_Write)(out), EP_SPI_RESOURCES)
 
+/* The unnumbered operations default to the hardware master. Installing new
+ * handlers changes only SPI_Read/SPI_Write; SPI1 calls always use MSSP. */
+typedef unsigned char (*ep_spi_reader_t)(unsigned char);
+typedef void (*ep_spi_writer_t)(unsigned char);
+typedef union {
+    struct { ep_spi_reader_t read; ep_spi_writer_t write; };
+    unsigned char allocation[4];
+} ep_spi_route_t;
+#include "detail/driver_state.h"
+EP_DECLARE_STATE(ep_spi_route_t, ep_spi_route);
+static unsigned char ep_spi_routed;
+static void ep_spi_reserve(void) { EP_RESERVE_STATE(ep_spi_route,4); }
+/* Internal depth 0. Passing a null pair restores the hardware defaults. */
+static void ep_spi_select(ep_spi_reader_t read,ep_spi_writer_t write) {
+    if (!read) read=SPI1_Read;
+    if (!write) write=SPI1_Write;
+    ep_spi_route.read=read; ep_spi_route.write=write; ep_spi_routed=1;
+}
+/* Internal depth 1 to the built-in or application handler, plus its body. */
+static unsigned char ep_spi_read_active(unsigned char byte) {
+    if (ep_spi_routed) return ep_spi_route.read(byte);
+    return (SPI1_Read)(byte);
+}
+static void ep_spi_write_active(unsigned char byte) {
+    if (ep_spi_routed) ep_spi_route.write(byte);
+    else (SPI1_Write)(byte);
+}
+#define SPI_Set_Active(r,w) EP_CHECKED((ep_spi_reserve(),ep_spi_select(r,w)),EP_SPI_RESOURCES)
+#define SPI_Read(b) EP_CHECKED((ep_spi_reserve(),ep_spi_read_active(b)),EP_SPI_RESOURCES)
+#define SPI_Write(b) EP_CHECKED((ep_spi_reserve(),ep_spi_write_active(b)),EP_SPI_RESOURCES)
+
 #endif
