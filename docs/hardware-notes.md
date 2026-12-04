@@ -436,3 +436,17 @@ The example uses 1505/1440 words and 71/71 RAM bytes at -O0/-O2.
 2 internal calls for `chr`, `text`.
 
 3 internal calls for `config`.
+
+### SPI KS0108 graphic LCD
+
+Connect RC3/RC4/RC5 to MCP23S17 SCK/SO/SI, RB0/RB1 to CS/RESET and A0–A2 to ground. Connect GPB0–7 to D0–7 and GPA0–5 to CS1, CS2, RS, RW, E and RESET on an active-high-select KS0108 panel. Set panel contrast. The example writes Hi at column 60, page 2. gpsim reconstructed the H across both controllers. No timer is used.
+
+The example uses 2054/1933 words and 109/109 RAM bytes at -O0/-O2.
+
+0 internal calls for `reserve`, `set_font`, `set_reader`.
+
+1 internal call for `bus`, `inset`, `set_side`.
+
+2 internal calls for `dot`, `fill`, `image`, `init_controller`, `raw`, `set_page`, `set_x`, `text`.
+
+3 internal calls for `axis`, `external`, `init`, `line`, `partial`, `shape`.

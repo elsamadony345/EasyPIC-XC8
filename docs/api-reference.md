@@ -279,6 +279,10 @@ Initialize SPI1, then call `SPI_Lcd_Config(address)` with the MCP23S17 address (
 
 Initialize SPI1, then call `SPI_Lcd8_Config(address)` with the MCP23S17 address (0–7). Config resets the expander. Connect D0–D7 to GPB0–GPB7, RS to GPA2 and E to GPA4, with RW grounded. Out and Chr use one-based row and column coordinates. Out_Cp and Chr_Cp write at the current cursor. Cmd accepts the standard `_LCD_*` commands. Set `LCD_COLUMNS` for the offsets of rows 3 and 4.
 
+## SPI KS0108 graphic LCD
+
+Call `SPI1_Init()` then `SPI_Glcd_Init(address)`. The fixed-cell font, drawing and bitmap operations use the same coordinates as their parallel counterparts. External bitmap callbacks take a 32-bit offset, count and returned count. Register them after initialization.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

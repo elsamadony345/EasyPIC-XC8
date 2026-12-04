@@ -18,7 +18,7 @@ static void ep_test_delay_us(void);
 static void ep_test_flash_cycle(void);
 #define EP_MOCK_NOP() ep_test_flash_cycle()
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY)
 static unsigned char ep_test_exp_spi(unsigned char byte);
 #define EP_SPI_CLOCK(byte) do { EP_SSPBUF.value = ep_test_exp_spi(byte); } while (0)
 #endif
@@ -57,7 +57,7 @@ static void ep_test_flash_cycle(void) {
     }
 }
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY)
 static unsigned char exp_bytes[64], exp_count;
 static unsigned char exp_regs[32], exp_index, exp_op, exp_reg, exp_bad_cs;
 static unsigned char ep_test_exp_spi(unsigned char byte) {
@@ -373,6 +373,17 @@ int main(void) {
     CHECK(exp_count == 24 && exp_bytes[0] == 0x46 && exp_bytes[5] == 0xc2 &&
           exp_bytes[17] == 'A' && exp_bytes[20] == 0x14, "8-bit cursor address, data and enable");
     CHECK(exp_regs[0] == 0xeb && exp_regs[1] == 0, "8-bit output directions");
+#elif defined(EP_TEST_SPI_GLCD_ONLY)
+    SPI_Glcd_Init(3);
+    CHECK(exp_regs[0] == 0xc0 && exp_regs[0x14] == 0x21, "KS0108 outputs and reset");
+    SPI_Glcd_Set_Side(64);
+    CHECK(exp_regs[0x14] == 0x22, "KS0108 right controller chip select");
+    SPI_Glcd_Set_X(5); SPI_Glcd_Set_Page(3); SPI_Glcd_Write_Data(0xa5);
+    CHECK(exp_regs[0x15] == 0xa5 && exp_regs[0x14] == 0x26 && exp_regs[1] == 0,
+          "KS0108 data write uses GPIOB with enable low at rest");
+    exp_regs[0x13] = 0x9c;
+    CHECK(SPI_Glcd_Read_Data() == 0x9c && exp_regs[1] == 255 && !exp_bad_cs,
+          "KS0108 data read reverses bus direction");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

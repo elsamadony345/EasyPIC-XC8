@@ -89,6 +89,7 @@
 #include "easypic/s1d13700.h"
 #include "easypic/spi_lcd.h"
 #include "easypic/spi_lcd8.h"
+#include "easypic/spi_glcd.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

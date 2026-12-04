@@ -480,6 +480,32 @@ def sc_spi_lcd8(hexf):
     return ok, f"HD44780 cursor and PIC bytes {output[-4:]}"
 
 
+def sc_spi_glcd(hexf):
+    events, _ = run_gpsim(hexf, 650000, ["sspbuf"])
+    data = [v for _,v in series(events,"sspbuf")]
+    control = value = 0
+    enabled = [False,False]
+    page = [0,0]
+    col = [0,0]
+    cells = {}
+    for i in range(0,len(data)-2,3):
+        op, reg, d = data[i:i+3]
+        if op != 0x40: continue
+        if reg == 0x15: value = d
+        if reg != 0x14: continue
+        if (control & 0x30) == 0x30 and not d & 16 and not control & 8:
+            side = 1 if control & 2 else 0
+            if control & 4:
+                cells[page[side],64*side+col[side]] = value
+                col[side] = (col[side]+1)&63
+            elif value == 0x3f: enabled[side] = True
+            elif value & 0xf8 == 0xb8: page[side] = value & 7
+            elif value & 0xc0 == 0x40: col[side] = value & 63
+        control = d
+    glyph = [cells.get((2,x)) for x in range(60,65)]
+    return all(enabled) and glyph == [127,8,8,8,127], f"KS0108 H across both chips {glyph}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -653,6 +679,7 @@ SCENARIOS = {
     "s1d13700": sc_s1d13700,
     "spi_lcd": sc_spi_lcd,
     "spi_lcd8": sc_spi_lcd8,
+    "spi_glcd": sc_spi_glcd,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

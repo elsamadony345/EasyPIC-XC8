@@ -13,7 +13,7 @@
         "GLOBAL _" #name "\n_" #name ":")
 #define EP_RESERVE_STATE(name, bytes) do { \
     EP_STATIC_CHECK(sizeof(name) == (bytes), driver_state_size_mismatch); \
-    asm("PSECT ram_" #name "\nDS " #bytes); \
+    asm("PSECT ram_" #name "\nORG 0\nDS " #bytes); \
 } while (0)
 #define EP_STATE_OWNER __attribute__((noinline))
 #else
