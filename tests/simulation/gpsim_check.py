@@ -238,6 +238,19 @@ def sc_sound(hexf):
     return ok, (f"{len(rises)} pulses, period {min(periods, default=0)}..{max(periods, default=0)}"
                 f" cycles, high {min(widths, default=0)}..{max(widths, default=0)}")
 
+def sc_soft_i2c(hexf):
+    wiring = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup CK",
+                        "module load pullup DA", "node ck da", "attach ck CK.pin portd0",
+                        "attach da DA.pin portd1"])
+    events, _ = run_gpsim(hexf, 90000, ["trisd", "portb"], wiring)
+    states = [v & 3 for _, v in series(events, "trisd")]
+    bits = [(b >> 1) & 1 for a, b in zip(states, states[1:]) if not a & 1 and b & 1]
+    starts = any(a == 3 and b == 1 for a, b in zip(states, states[1:]))
+    stops = any(a == 1 and b == 3 for a, b in zip(states, states[1:]))
+    ok = starts and stops and bits[:9] == [1,0,1,0,0,1,0,1,1] and series(events, "portb")[-1][1] & 2
+    return bool(ok), f"START, SDA on rising SCL {bits}, STOP, NACK on RB1"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -398,6 +411,7 @@ SCENARIOS = {
     "time": sc_time,
     "keypad": sc_keypad,
     "sound": sc_sound,
+    "soft_i2c": sc_soft_i2c,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

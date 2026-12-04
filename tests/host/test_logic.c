@@ -17,6 +17,9 @@ static void ep_test_delay_us(void);
 #ifdef EP_TEST_KEYPAD_ONLY
 static unsigned char closed_columns[4], release_after;
 #endif
+#ifdef EP_TEST_SOFT_I2C_ONLY
+static unsigned char stretch_ticks, hold_data, target_ack, scl_was_high, clock_edges;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -26,6 +29,13 @@ static void ep_test_delay_us(void) {
             EP_PORTD.value &= (unsigned char)~(closed_columns[row] << 4);
     }
     if (release_after && !--release_after) memset(closed_columns, 0, sizeof closed_columns);
+#endif
+#ifdef EP_TEST_SOFT_I2C_ONLY
+    Soft_I2C_Scl = Soft_I2C_Scl_Direction && !stretch_ticks;
+    if (Soft_I2C_Scl && !scl_was_high) ++clock_edges;
+    scl_was_high = Soft_I2C_Scl;
+    Soft_I2C_Sda = Soft_I2C_Sda_Direction && !hold_data && !(target_ack && clock_edges == 9);
+    if (stretch_ticks && !--stretch_ticks) Soft_I2C_Break();
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -58,6 +68,23 @@ int main(void) {
     }
     closed_columns[1] = 4; closed_columns[2] = 2; release_after = 13;
     CHECK(Keypad_Key_Click() == 7 && !release_after && !Keypad_Key_Press(), "multi-key click and release");
+#elif defined(EP_TEST_SOFT_I2C_ONLY)
+    Soft_I2C_Init(); Soft_I2C_Start();
+    CHECK(!Soft_I2C_Scl_Direction && !Soft_I2C_Sda_Direction, "software I2C START");
+    CHECK(Soft_I2C_Write(0xa5) == 1, "floating target NACK");
+    clock_edges = 0; scl_was_high = 0; target_ack = 1;
+    CHECK(Soft_I2C_Write(0x5a) == 0 && clock_edges == 9, "target ACK on ninth clock");
+    target_ack = 0;
+    Soft_I2C_Start();
+    CHECK(Soft_I2C_Read(1) == 255 && Soft_I2C_Read(0) == 255, "software I2C data");
+    Soft_I2C_Stop();
+    CHECK(Soft_I2C_Scl_Direction && Soft_I2C_Sda_Direction, "both lines released after STOP");
+    stretch_ticks = 3; Soft_I2C_Start();
+    CHECK(ep_si_abort && !stretch_ticks && Soft_I2C_Scl_Direction && Soft_I2C_Sda_Direction,
+          "ISR break releases stretched clock");
+    Soft_I2C_Init(); Soft_I2C_Start();
+    hold_data = 1;
+    CHECK(Soft_I2C_Write(0x80) == 1 && ep_si_abort, "arbitration loss when SDA held low");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

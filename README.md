@@ -48,6 +48,7 @@ void main(void) {
 | Gregorian calendar conversions | Added UTC calendar conversion across the signed 32-bit Unix epoch | Host, XC8 and gpsim |
 | Keypad | `Keypad_Init`, `Keypad_Key_Press`, `Keypad_Key_Click` | XC8, host and simulated matrix input |
 | Sound | `Sound_Init`, `Sound_Play` | Software square wave, XC8 and gpsim |
+| Software I²C | Added a software I²C master with clock stretching and receive cancellation | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

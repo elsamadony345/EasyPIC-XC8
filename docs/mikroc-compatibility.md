@@ -119,6 +119,11 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 |---|---|---|
 | `Time_dateToEpoch`, `Time_epochToDate`, `Time_dateDiff` | Same names and fields via `EasyPIC.h` | Done for signed 32-bit Unix time |
 
+## Software I²C
+
+Done for the six PIC calls. The XC8 write status also reports a target NACK.
+The driver supports clock stretching and uses external pull-ups, with no MSSP dependency.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

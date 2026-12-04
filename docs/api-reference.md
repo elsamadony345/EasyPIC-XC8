@@ -138,6 +138,17 @@ duration produces silence. The frequency saturates at Fosc/2048 (9765 Hz at
 20 MHz). Duration is rounded to whole periods of the resulting frequency. Configure
 analog-capable pins for digital I/O first. Interrupt activity stretches pulses.
 
+## Software I²C
+
+Define `Soft_I2C_Scl`, `Soft_I2C_Sda` and both corresponding
+`_Direction` pins to move SCL/SDA from RD0/RD1. Call `Soft_I2C_Init()`,
+`Soft_I2C_Start()`, and `Soft_I2C_Write(byte)`. Write returns 0 for ACK and 1
+for NACK, collision or cancellation. Start also generates repeated START.
+`Soft_I2C_Read(1)` acknowledges a received byte and `Soft_I2C_Read(0)`
+ends a read with NACK. Finish with `Soft_I2C_Stop()`. Clock stretching
+waits for SCL to rise. An ISR can call the zero-stack `Soft_I2C_Break()`
+to cancel that wait. Call Init again once the bus is free after a break or collision.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

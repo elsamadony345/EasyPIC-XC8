@@ -278,3 +278,13 @@ At 20 MHz gpsim recorded 100 pulses per burst and periods of 5023/4946
 instruction cycles at -O0/-O2 (995/1011 Hz). The example uses 1093/988
 program words and 57 RAM bytes. Init and Play each use one internal call
 at maximum. Sound uses no hardware timer. RA4 needs an external pull-up.
+
+### Software I²C
+
+Pull RD0 (SCL) and RD1 (SDA) up to VDD with 4.7 kΩ each. Connect an LED
+through 1 kΩ from RB1 to ground. With just the pull-ups, a logic analyzer
+shows START, 0xA5 MSB first, NACK, then STOP, and RB1 lights. A target that
+acknowledges address 0x52 for reading holds RB1 low. The example uses
+505/421 words at -O0/-O2 and 13 RAM bytes. Init, Start, Write, Read and Stop
+each use one internal call. Break is an ISR-safe flag store with zero calls.
+No timer or MSSP is needed.
