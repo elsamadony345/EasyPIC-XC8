@@ -61,6 +61,134 @@ The math inventory records routines that exceed the three-level allowance. The P
 | [eeprom](hardware-notes.md#hardware-i²c-and-internal-eeprom) | 1034/1005 | 57/57 | 2/2 |
 | [pwm](hardware-notes.md#dual-channel-pwm) | 1217/1174 | 76/76 | 3/3 |
 
+## Public function stack measurements
+
+A fresh detached checkout of tag `v0.5.0` (commit `75f8049`) started
+without a build directory. Running `bash tools/mac_verify.sh` rebuilt and
+graded all 388 targets at -O0 and -O2, including the flash reservation,
+unlock sequence and driver RAM checks. All passed. The 52 examples built
+without warnings at both levels. The clean checkout also passed 275 host checks,
+14 translator tests and all 104 gpsim runs.
+
+The table covers 427 public names, including aliases and the documented XC8
+character, string and standard-utility mappings. The 21 floating-point
+routines have separate per-routine measurements, including link failures.
+[XC8 floating-point measurements](mikroc-compatibility.md#xc8-floating-point-math-on-pic16f877a)
+
+Each pair is -O0/-O2. **Internal** counts the deepest chain below the linked
+implementation. **Caller slots** includes entry into that implementation and
+is the figure to use when budgeting an application. For example, calling
+`Lcd_Out` consumes four slots, including its own return address. A macro
+that only emits instructions consumes zero. For an initializer or another
+macro that calls a helper directly, that helper is the entry. The numbers
+exclude work done by the caller to evaluate arguments.
+
+Public macros and aliases were expanded to their underlying routines and
+matched to the call graphs in the tag’s linked example and all-API test
+listings. The counts include XC8 arithmetic helpers and ROM string lookups.
+Separate no-inline probes checked the 28 inline-only entries. These results
+cover the callbacks and pointer types exercised by the fixtures. An application
+that supplies a deeper callback must include its actual call chain.
+
+| Module | Public function or macro | Internal | Caller slots |
+|---|---|---:|---:|
+| adc | `ADC_Get_Sample`, `ADC_Init_Advanced` | 0/0 | 1/1 |
+| adc | `ADC_Init` | 1/1 | 2/2 |
+| adc | `ADC_Read` | 2/2 | 3/3 |
+| builtins | `Clock_MHz`, `Clock_kHz`, `Get_Fosc_kHz`, `Hi`, `HiWord`, `Higher`, `Highest`, `Lo`, `LoWord` | 0/0 | 0/0 |
+| builtins | `Swap`, `swap` | 0/0 | 1/1 |
+| builtins | `VDelay_Advanced_ms`, `Vdelay_Advanced_ms` | 1/1 | 2/2 |
+| canspi | `CANSPIGetOperationMode` | 0/0 | 1/1 |
+| canspi | `CANSPIRead`, `CANSPISetBaudRate`, `CANSPISetFilter`, `CANSPISetMask`, `CANSPISetOperationMode`, `CANSPIWrite` | 1/1 | 2/2 |
+| canspi | `CANSPIInitialize` | 2/2 | 3/3 |
+| conversions | `Ltrim`, `Rtrim` | 0/0 | 1/1 |
+| conversions | `Bcd2Dec`, `Bcd2Dec16`, `ByteToHex`, `Dec2Bcd`, `Dec2Bcd16`, `FloatToStr`, `IntToHex`, `LongIntToHex`, `LongWordToHex`, `ShortToHex`, `WordToHex` | 1/1 | 2/2 |
+| conversions | `ByteToStr`, `IntToStr`, `IntToStrWithZeros`, `LongIntToStrWithZeros`, `LongToStr`, `LongToStrWithZeros`, `LongWordToStr`, `LongWordToStrWithZeros`, `ShortToStr`, `StrToInt`, `StrToWord`, `WordToStr`, `WordToStrWithZeros` | 2/2 | 3/3 |
+| ctype | `isalnum`, `isalpha`, `iscntrl`, `isdigit`, `isgraph`, `islower`, `isprint`, `ispunct`, `isspace`, `isupper`, `isxdigit`, `tolower`, `toupper` | 0/0 | 0/0 |
+| delay | `Delay_100ms`, `Delay_10ms`, `Delay_10us`, `Delay_1ms`, `Delay_1sec`, `Delay_1us`, `Delay_22us`, `Delay_500us`, `Delay_50us`, `Delay_5500us`, `Delay_5ms`, `Delay_80us`, `Delay_8ms`, `Delay_Cyc`, `Delay_ms`, `Delay_us` | 0/0 | 0/0 |
+| delay | `Vdelay_ms` | 0/0 | 1/1 |
+| eeprom | `EEPROM_Read`, `EEPROM_Write` | 1/1 | 2/2 |
+| expander | `Expander_Read_Byte`, `Expander_Read_PortA`, `Expander_Read_PortB`, `Expander_Set_DirectionPortA`, `Expander_Set_DirectionPortB`, `Expander_Set_Direction_PortA`, `Expander_Set_Direction_PortB`, `Expander_Set_PullUpsPortA`, `Expander_Set_PullUpsPortB`, `Expander_Write_Byte`, `Expander_Write_PortA`, `Expander_Write_PortB` | 0/0 | 1/1 |
+| expander | `Expander_Read_PortAB`, `Expander_Set_DirectionPortAB`, `Expander_Set_Direction_PortAB`, `Expander_Set_PullUpsPortAB`, `Expander_Write_PortAB` | 1/1 | 2/2 |
+| expander | `Expander_Init`, `Expander_Init_Advanced` | 2/2 | 3/3 |
+| flash | `FLASH_Read` | 0/0 | 1/1 |
+| flash | `FLASH_Write` | 1/1 | 2/2 |
+| glcd | `Glcd_Set_Ext_Buffer`, `Glcd_Set_Font`, `Glcd_Set_Side` | 0/0 | 1/1 |
+| glcd | `Glcd_Dot`, `Glcd_Fill`, `Glcd_Image`, `Glcd_Read_Data`, `Glcd_Set_Page`, `Glcd_Set_X`, `Glcd_Write_Char`, `Glcd_Write_Data`, `Glcd_Write_Text` | 1/1 | 2/2 |
+| glcd | `Glcd_Box`, `Glcd_Circle`, `Glcd_Circle_Fill`, `Glcd_Ext_Image`, `Glcd_Ext_PartialImage`, `Glcd_H_Line`, `Glcd_Init`, `Glcd_Line`, `Glcd_PartialImage`, `Glcd_Rectangle`, `Glcd_Rectangle_Round_Edges`, `Glcd_Rectangle_Round_Edges_Fill`, `Glcd_V_Line` | 2/2 | 3/3 |
+| gpio | `Button`, `EasyPIC_AllDigital` | 0/0 | 1/1 |
+| i2c | `I2C1_Error`, `I2C1_Init`, `I2C1_Is_Idle` | 0/0 | 1/1 |
+| i2c | `I2C1_Rd`, `I2C1_Repeated_Start`, `I2C1_Start`, `I2C1_Stop`, `I2C1_Wr` | 1/1 | 2/2 |
+| keypad | `Keypad_Init`, `Keypad_Key_Press` | 0/0 | 1/1 |
+| keypad | `Keypad_Key_Click` | 1/1 | 2/2 |
+| lcd | `Lcd_Chr_Cp`, `Lcd_Cmd` | 1/1 | 2/2 |
+| lcd | `Lcd_Custom_Char`, `Lcd_Init`, `Lcd_Out_Cp` | 2/2 | 3/3 |
+| lcd | `Lcd_Chr`, `Lcd_Out` | 3/3 | 4/4 |
+| manchester | `Man_Break` | 0/0 | 0/0 |
+| manchester | `Man_Send`, `Man_Send_Init` | 0/0 | 1/1 |
+| manchester | `Man_Receive`, `Man_Receive_Init`, `Man_Synchro` | 1/1 | 2/2 |
+| memory_manager | `FreeMem`, `MM_Init`, `MM_LargestFreeMemBlock`, `MM_TotalFreeMemSize`, `Malloc` | 0/0 | 1/1 |
+| mmc | `Mmc_Read_Chunk`, `Mmc_Read_End`, `Mmc_Write_Chunk` | 0/0 | 1/1 |
+| mmc | `Mmc_Write_End` | 1/1 | 2/2 |
+| mmc | `Mmc_Init`, `Mmc_Read_Cid`, `Mmc_Read_Csd`, `Mmc_Read_Start`, `Mmc_Write_Start` | 2/2 | 3/3 |
+| motor | `Motor1_Stop`, `Motor2_Stop`, `Motor_Init` | 0/0 | 1/1 |
+| motor | `Motor1_Brake`, `Motor1_Forward`, `Motor1_Reverse`, `Motor1_Set`, `Motor2_Brake`, `Motor2_Forward`, `Motor2_Reverse`, `Motor2_Set` | 3/3 | 4/4 |
+| onewire | `Ow_Read`, `Ow_Reset`, `Ow_Write` | 1/1 | 2/2 |
+| printout | `PrintOut` | 2/2 | 3/3 |
+| ps2 | `Ps2_Config` | 0/0 | 1/1 |
+| ps2 | `Ps2_Key_Read` | 2/2 | 3/3 |
+| pwm | `PWM1_Init`, `PWM1_Start`, `PWM1_Stop`, `PWM2_Init`, `PWM2_Start`, `PWM2_Stop` | 0/0 | 1/1 |
+| pwm | `PWM1_Set_Duty`, `PWM2_Set_Duty` | 2/2 | 3/3 |
+| rs485 | `RS485Master_Init`, `RS485Slave_Init` | 0/0 | 1/1 |
+| rs485 | `RS485Master_Receive`, `RS485Master_Send`, `RS485Slave_Receive`, `RS485Slave_Send` | 2/2 | 3/3 |
+| s1d13700 | `S1D13700_Read_Parameter`, `S1D13700_Write_Command`, `S1D13700_Write_Parameter` | 0/0 | 1/1 |
+| s1d13700 | `S1D13700_Display_Cursor`, `S1D13700_Display_GrLayer`, `S1D13700_Display_TxtLayer`, `S1D13700_Dot`, `S1D13700_Fill`, `S1D13700_GrFill`, `S1D13700_Image`, `S1D13700_Init`, `S1D13700_Set_Cursor`, `S1D13700_TxtFill`, `S1D13700_Write_Char`, `S1D13700_Write_Text` | 1/1 | 2/2 |
+| s1d13700 | `S1D13700_Box`, `S1D13700_Circle`, `S1D13700_Circle_Fill`, `S1D13700_H_Line`, `S1D13700_Line`, `S1D13700_PartialImage`, `S1D13700_Rectangle`, `S1D13700_Rectangle_Round_Edges`, `S1D13700_Rectangle_Round_Edges_Fill`, `S1D13700_V_Line` | 2/2 | 3/3 |
+| soft_i2c | `Soft_I2C_Break` | 0/0 | 0/0 |
+| soft_i2c | `Soft_I2C_Init`, `Soft_I2C_Read`, `Soft_I2C_Start`, `Soft_I2C_Stop`, `Soft_I2C_Write` | 1/1 | 2/2 |
+| soft_spi | `Soft_SPI_Init`, `Soft_SPI_Read` | 0/0 | 1/1 |
+| soft_spi | `Soft_SPI_Write` | 1/1 | 2/2 |
+| soft_uart | `Soft_UART_Break` | 0/0 | 0/0 |
+| soft_uart | `Soft_UART_Init`, `Soft_UART_Read`, `Soft_UART_Write` | 0/0 | 1/1 |
+| soft_uart | `Soft_UART_Write_Text` | 1/1 | 2/2 |
+| sound | `Sound_Init`, `Sound_Play` | 1/1 | 2/2 |
+| spi | `SPI1_Init`, `SPI1_Init_Advanced`, `SPI1_Read`, `SPI1_Write`, `SPI_Set_Active` | 0/0 | 1/1 |
+| spi | `SPI_Read` | 1/1 | 2/2 |
+| spi | `SPI_Write` | 2/2 | 3/3 |
+| spi_glcd | `SPI_Glcd_Set_Ext_Buffer`, `SPI_Glcd_Set_Font` | 0/0 | 1/1 |
+| spi_glcd | `SPI_Glcd_Set_Side` | 1/1 | 2/2 |
+| spi_glcd | `SPI_Glcd_Dot`, `SPI_Glcd_Fill`, `SPI_Glcd_Image`, `SPI_Glcd_Read_Data`, `SPI_Glcd_Set_Page`, `SPI_Glcd_Set_X`, `SPI_Glcd_Write_Char`, `SPI_Glcd_Write_Data`, `SPI_Glcd_Write_Text` | 2/2 | 3/3 |
+| spi_glcd | `SPI_Glcd_Box`, `SPI_Glcd_Circle`, `SPI_Glcd_Circle_Fill`, `SPI_Glcd_Ext_Image`, `SPI_Glcd_Ext_PartialImage`, `SPI_Glcd_H_Line`, `SPI_Glcd_Init`, `SPI_Glcd_Line`, `SPI_Glcd_PartialImage`, `SPI_Glcd_Rectangle`, `SPI_Glcd_Rectangle_Round_Edges`, `SPI_Glcd_Rectangle_Round_Edges_Fill`, `SPI_Glcd_V_Line` | 3/3 | 4/4 |
+| spi_lcd | `SPI_Lcd_Chr_CP`, `SPI_Lcd_Chr_Cp`, `SPI_Lcd_Cmd` | 1/1 | 2/2 |
+| spi_lcd | `SPI_Lcd_Chr`, `SPI_Lcd_Out`, `SPI_Lcd_Out_CP`, `SPI_Lcd_Out_Cp` | 2/2 | 3/3 |
+| spi_lcd | `SPI_Lcd_Config` | 3/3 | 4/4 |
+| spi_lcd8 | `SPI_Lcd8_Chr_CP`, `SPI_Lcd8_Chr_Cp`, `SPI_Lcd8_Cmd` | 1/1 | 2/2 |
+| spi_lcd8 | `SPI_Lcd8_Chr`, `SPI_Lcd8_Out`, `SPI_Lcd8_Out_CP`, `SPI_Lcd8_Out_Cp` | 2/2 | 3/3 |
+| spi_lcd8 | `SPI_Lcd8_Config` | 3/3 | 4/4 |
+| spi_t6963c | `SPI_T6963C_Set_Ext_Buffer` | 0/0 | 1/1 |
+| spi_t6963c | `SPI_T6963C_cursor_height`, `SPI_T6963C_waitReady`, `SPI_T6963C_writeCommand`, `SPI_T6963C_writeData` | 1/1 | 2/2 |
+| spi_t6963c | `SPI_T6963C_Ext_Image`, `SPI_T6963C_clearBit`, `SPI_T6963C_cursor`, `SPI_T6963C_cursor_blink`, `SPI_T6963C_displayGrPanel`, `SPI_T6963C_displayTxtPanel`, `SPI_T6963C_dot`, `SPI_T6963C_fill`, `SPI_T6963C_grFill`, `SPI_T6963C_graphics`, `SPI_T6963C_image`, `SPI_T6963C_negBit`, `SPI_T6963C_setBit`, `SPI_T6963C_setGrPanel`, `SPI_T6963C_setPtr`, `SPI_T6963C_setTxtPanel`, `SPI_T6963C_set_cursor`, `SPI_T6963C_text`, `SPI_T6963C_txtFill`, `SPI_T6963C_write_char`, `SPI_T6963C_write_text` | 2/2 | 3/3 |
+| spi_t6963c | `SPI_T6963C_Config`, `SPI_T6963C_Ext_PartialImage`, `SPI_T6963C_PartialImage`, `SPI_T6963C_box`, `SPI_T6963C_circle`, `SPI_T6963C_circle_fill`, `SPI_T6963C_line`, `SPI_T6963C_panelFill`, `SPI_T6963C_rectangle`, `SPI_T6963C_rectangle_round_edges`, `SPI_T6963C_rectangle_round_edges_fill`, `SPI_T6963C_sprite` | 3/3 | 4/4 |
+| sprint | `sprintf`, `sprinti`, `sprintl` | 1/1 | 2/2 |
+| stdlib | `abs`, `labs`, `max`, `min`, `srand` | 0/0 | 1/1 |
+| stdlib | `atoi`, `atol`, `div`, `ldiv`, `rand`, `uldiv`, `xtoi` | 1/1 | 2/2 |
+| stdlib | `atof` | 2/2 | 3/3 |
+| string | `memset` | 0/0 | 1/1 |
+| string | `memchr`, `memcmp`, `memcpy`, `memmove`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strlen`, `strncat`, `strncmp`, `strncpy` | 1/1 | 2/2 |
+| string | `strcspn`, `strpbrk`, `strrchr`, `strspn`, `strstr` | 2/2 | 3/3 |
+| string | `strtok` | 3/3 | 4/4 |
+| t6963c | `T6963C_Set_Ext_Buffer`, `T6963C_cursor_height`, `T6963C_waitReady`, `T6963C_writeCommand`, `T6963C_writeData` | 0/0 | 1/1 |
+| t6963c | `T6963C_Ext_Image`, `T6963C_clearBit`, `T6963C_cursor`, `T6963C_cursor_blink`, `T6963C_displayGrPanel`, `T6963C_displayTxtPanel`, `T6963C_dot`, `T6963C_fill`, `T6963C_grFill`, `T6963C_graphics`, `T6963C_image`, `T6963C_negBit`, `T6963C_setBit`, `T6963C_setGrPanel`, `T6963C_setPtr`, `T6963C_setTxtPanel`, `T6963C_set_cursor`, `T6963C_text`, `T6963C_txtFill`, `T6963C_write_char`, `T6963C_write_text` | 1/1 | 2/2 |
+| t6963c | `T6963C_Ext_PartialImage`, `T6963C_Init`, `T6963C_PartialImage`, `T6963C_box`, `T6963C_circle`, `T6963C_circle_fill`, `T6963C_init`, `T6963C_line`, `T6963C_panelFill`, `T6963C_rectangle`, `T6963C_rectangle_round_edges`, `T6963C_rectangle_round_edges_fill`, `T6963C_sprite` | 2/2 | 3/3 |
+| time | `Time_dateToEpoch`, `Time_epochToDate` | 1/1 | 2/2 |
+| time | `Time_dateDiff` | 2/2 | 3/3 |
+| touch_panel | `TP_Get_Calibration_Consts`, `TP_Set_ADC_Threshold`, `TP_Set_Calibration_Consts` | 0/0 | 1/1 |
+| touch_panel | `TP_Init`, `TP_Press_Detect` | 1/1 | 2/2 |
+| touch_panel | `TP_Calibrate_Bottom_Left`, `TP_Calibrate_Upper_Right`, `TP_Get_Coordinates` | 2/2 | 3/3 |
+| trigonometry | `cosE3`, `sinE3` | 2/2 | 3/3 |
+| uart | `UART1_Data_Ready`, `UART1_Init`, `UART1_Read`, `UART1_Tx_Idle`, `UART1_Write`, `UART_Data_Ready`, `UART_Read`, `UART_Tx_Idle`, `UART_Write` | 0/0 | 1/1 |
+| uart | `UART1_Read_Text`, `UART1_Write_Text`, `UART_Read_Text`, `UART_Write_Text` | 1/1 | 2/2 |
+
 ## Bench observations for the serial and LCD examples
 
 Use a common ground and a voltage-compatible TTL adapter. For `uart`,

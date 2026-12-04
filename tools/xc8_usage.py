@@ -35,7 +35,9 @@ def call_paths(path):
             edges.setdefault(node, set())
         elif node and (callee := re.fullmatch(r"\s+([_a-zA-Z][\w$@]*)(?:\s+\*)?\s*", line)):
             # XC8 marks possible function-pointer targets with a trailing star.
-            edges[node].add(callee[1])
+            # NULL * is a sentinel for an unset callback, with no linked body.
+            if callee[1] != "NULL":
+                edges[node].add(callee[1])
         elif line.strip().startswith("-----"):
             node = None
 
