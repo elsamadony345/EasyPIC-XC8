@@ -100,6 +100,7 @@
 #include "easypic/soft_uart.h"
 #include "easypic/rc522.h"
 #include "easypic/r307.h"
+#include "easypic/hcsr04.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS
 #pragma warning pop

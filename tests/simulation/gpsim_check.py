@@ -602,6 +602,19 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_hcsr04(hexf):
+    fixture = "\n".join(["stimulus asynchronous_stimulus", "initial_state 0", "start_cycle 0",
+                         "{ 4500, 1, 9500, 0 }", "name echo1", "end",
+                         "node necho", "attach necho portd1 echo1"])
+    ev, _ = run_gpsim(hexf, 550000, ["txreg", "portd", "portb"], fixture)
+    output = bytes(v for _, v in series(ev, "txreg")).splitlines()
+    edges = changes([(cy, value & 1) for cy, value in series(ev, "portd")])
+    pulses = [end - start for (start, a), (end, b) in zip(edges, edges[1:]) if a and not b]
+    ok = (len(output) == 2 and output[0].strip().isdigit() and 167 <= int(output[0]) <= 175
+          and output[1] == b"none" and len(pulses) == 2 and all(50 <= t <= 65 for t in pulses))
+    return ok, f"1 ms echo and missing echo: {output!r}, trigger widths {pulses} cycles"
+
+
 def sc_r307(hexf):
     header = bytes.fromhex("ef 01 ff ff ff ff")
     password = header + bytes.fromhex("01 00 07 13 00 00 00 00 00 1b")
@@ -840,6 +853,7 @@ SCENARIOS = {
     "eeprom": sc_eeprom,
     "rc522": sc_rc522,
     "r307": sc_r307,
+    "hcsr04": sc_hcsr04,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

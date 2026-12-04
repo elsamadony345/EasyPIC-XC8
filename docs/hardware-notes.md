@@ -618,3 +618,30 @@ The driver reserves 19 bytes when used. gpsim exchanged password and
 template-count packets with the PIC at both optimization levels. Host
 tests exercised enrolment, malformed packets and timeout paths. Physical
 sensor testing is pending.
+
+### HC-SR04 sonar
+
+At 5 V connect VCC and GND to the sensor and PIC, RD0 to TRIG and ECHO to
+RD1. Connect RC6 to a TTL serial receiver at 9600 8N1 and an LED with a
+series resistor to RB0. Aim a flat target perpendicular to the beam about
+170 mm away. The example prints the range in millimetres and lights RB0
+within 250 mm. Aim into open space to see `none` when no echo arrives.
+
+Timer0 uses the internal instruction clock with prescaler 1:16. The
+driver preserves RBPU and INTEDG, disables the Timer0 interrupt, and
+polls T0IF. Clocks from 1 to 20 MHz are supported. Interrupts may run
+during ranging. Keep latency below a Timer0 wrap (819.2 µs at 20 MHz)
+and short relative to the echo. The rising-edge and high-time limits are
+4 and 24 ms respectively, rounded up to a whole wrap.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
+|---|---:|---:|
+| One-channel serial example | 1748/1622 | 95/95 |
+| Four channels, all APIs | 1850/1736 | 112/112 |
+
+Internal depths at both levels are 0 for `Sonar_Init`, `Sonar_Present` and
+`Sonar_FloorMM`, 1 for `Sonar_ReadMM`, and 2 for `Sonar_Calibrate` and
+`Sonar_Update`, including the XC8 long multiply. The linker reserves
+4 bytes per sensor plus one byte for the next channel. gpsim measured
+10.6 µs trigger pulses, converted a 1 ms echo to 171/170 mm at -O0/-O2
+and reported a missing echo on the next reading. Physical testing is pending.

@@ -486,3 +486,23 @@ Sensor commands return the confirmation byte, including `FP_OK`,
 the address, packet type, length and checksum. Only a complete successful
 search or count changes its output. The command wait is about 1 s for the
 first byte and 10 ms between bytes. Use the driver from foreground code.
+
+## HC-SR04 sonar
+
+Define `SONAR_COUNT` (1–4, default 1) and call `Sonar_Init()`. Sensor
+indices are zero-based. The default trigger/echo pairs are RD0/RD1,
+RD2/RD3, RD4/RD5 and RD6/RD7. To move a pair, define `SONAR_TRIG1`,
+`SONAR_TRIG1_Direction`, `SONAR_ECHO1` and `SONAR_ECHO1_Direction` before
+the include, substituting 2, 3 or 4 for subsequent pairs. Set any remapped
+analog pins to digital mode before initialization.
+
+- `Sonar_ReadMM(s)` measures one echo in millimetres. `SONAR_NONE` means
+  invalid index or timeout. Space triggers at least 60 ms apart.
+- `Sonar_Calibrate()` takes five readings per channel, 60 ms apart, and
+  stores the longest valid floor distance. `SONAR_FALLBACK_MM` defaults to
+  1000 when calibration gets no echo. `Sonar_FloorMM(s)` reads the reference.
+- Call `Sonar_Update()` every 60 ms or longer. It samples one channel per
+  call in round-robin order. A reading must be more than `SONAR_MARGIN_MM`
+  (default 15) closer than the floor to count as near. `Sonar_Present(s)`
+  switches on after `SONAR_ON_COUNT` consecutive near readings and off
+  after `SONAR_OFF_COUNT` consecutive clear or missing echoes (defaults 2/3).

@@ -6,6 +6,13 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_HCSR04_ONLY
+#define SONAR_COUNT 4
+static unsigned int distances[4];
+static unsigned char sampled[4];
+static unsigned int sonar_sample(unsigned char s) { ++sampled[s]; return distances[s]; }
+#define EP_SONAR_MEASURE(s) sonar_sample(s)
+#endif
 #ifdef EP_TEST_R307_ONLY
 #define FP_TRIES 3
 static unsigned char fp_rx[24], fp_rx_used, fp_rx_pos;
@@ -345,7 +352,26 @@ static void sensor_write(unsigned char value) {
 #endif
 
 int main(void) {
-#ifdef EP_TEST_R307_ONLY
+#ifdef EP_TEST_HCSR04_ONLY
+    EP_OPTION_REG.value = 0xff;
+    Sonar_Init();
+    CHECK(EP_OPTION_REG.value == 0xc3 && EP_TRISD.value == 0xaa, "Timer0 options and four pin pairs");
+    distances[0] = 300; distances[1] = SONAR_NONE; distances[2] = 800; distances[3] = 50;
+    Sonar_Calibrate();
+    CHECK(sampled[0] == 5 && sampled[3] == 5 && Sonar_FloorMM(0) == 300 &&
+          Sonar_FloorMM(1) == SONAR_FALLBACK_MM && Sonar_FloorMM(2) == 800, "calibration and missing echo");
+    distances[0] = 270; distances[2] = 785;
+    for (int i = 0; i < 4; ++i) Sonar_Update();
+    CHECK(!Sonar_Present(0) && sampled[0] == 6 && sampled[3] == 6, "one sensor per update");
+    for (int i = 0; i < 4; ++i) Sonar_Update();
+    CHECK(Sonar_Present(0) && !Sonar_Present(2), "two near readings and strict margin");
+    distances[0] = SONAR_NONE;
+    for (int i = 0; i < 8; ++i) Sonar_Update();
+    CHECK(Sonar_Present(0), "two missing echoes retain presence");
+    for (int i = 0; i < 4; ++i) Sonar_Update();
+    CHECK(!Sonar_Present(0) && Sonar_ReadMM(4) == SONAR_NONE &&
+          Sonar_FloorMM(4) == SONAR_NONE && !Sonar_Present(4), "third clear reading and invalid channel");
+#elif defined(EP_TEST_R307_ONLY)
     unsigned int id = 0, count = 0;
     CHECK(fp_init() == FP_OK && EP_SPBRG.value == 21 && instructions[0] == 0x13, "57600 and password");
     CHECK(fp_identify(&id) == FP_OK && id == 263 && fp_score == 554, "search ID and score");

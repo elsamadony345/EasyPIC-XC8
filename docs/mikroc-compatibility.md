@@ -352,3 +352,7 @@ EasyPIC supplies register access and four-byte UID detection over the hardware M
 
 The `fp_*` functions implement the R307/ZFM command and ACK protocol on UART1.
 They retain the existing fingerprint driver names, including raw packet access.
+
+## HC-SR04 extension
+
+The `Sonar_*` functions measure pulse width with Timer0 and implement floor-relative presence detection.

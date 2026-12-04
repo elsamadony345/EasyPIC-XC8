@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added one- to four-channel HC-SR04 ranging, floor calibration and presence filtering.
+
 * Added the R307 UART1 fingerprint driver with two-touch enrolment, identification, template management and bounded ACK parsing.
 
 * Added an MFRC522 reader for four-byte ISO 14443A UIDs with selectable pins and SPI clock.
