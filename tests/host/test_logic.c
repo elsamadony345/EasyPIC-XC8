@@ -86,6 +86,11 @@ int main(void) {
     PORTB = 0xFF; CHECK(Button(&PORTB, 0, 10, 0) == 0, "button released");
     PORTB = 0x08; CHECK(Button(&PORTB, 3, 1, 1) == 255, "active-high button");
 
+    mock_cycles = 0;
+    CHECK(Button(&PORTB, 3, 0, 1) == 255 && mock_cycles == 0, "zero debounce samples immediately");
+    CHECK(Button(&PORTB, 3, 20, 0) == 0 && mock_cycles == 0, "inactive button returns immediately");
+    CHECK(Button(&PORTB, 3, 7, 1) == 255 && mock_cycles == 35000, "stable active pin waits seven ms");
+
     /* EEPROM: address/data registers, unlock sequence, WREN off again, GIE restored */
     EP_EECON1.value = 0; EP_INTCON.value = 0x80; EP_EEDATA.value = 0x5A;
     CHECK(EEPROM_Read(0x21) == 0x5A && EP_EEADR.value == 0x21 && EP_EECON1.F7 == 0 && EP_EECON1.F0 == 1, "EEPROM_Read");

@@ -33,7 +33,7 @@ Three categories, per the project brief:
 | `Delay_ms(x)` with variable | compile error `(1387)` - use `Vdelay_ms(x)` | Exact behaviour (mikroC also requires a constant) | Verified (xfail test) |
 | `Vdelay_ms(x)` | same | Exact | Verified via Button (20 ms -> 20.07 ms incl. polling) |
 | `Delay_Cyc`, `Delay_1us` ... `Delay_1sec` | same | Exact | Built |
-| `Button(&PORTB, 0, 20, 0)` | same, returns 255/0 | Exact | Verified |
+| `Button(&PORTB, 0, 20, 0)` | samples the full debounce period, returns 255/0 | Exact | Verified |
 | `ByteToStr` `ShortToStr` `WordToStr` `IntToStr` `LongToStr` `LongWordToStr` | same widths, right-aligned | Exact | Host-tested (17 cases) + Verified on LCD |
 | `Ltrim` `Dec2Bcd` `Bcd2Dec` | same | Exact | Host-tested |
 | `FloatToStr`, `sprintf` | - | Unsupported (use `IntToStr` on scaled values) | - |

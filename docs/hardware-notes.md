@@ -137,3 +137,14 @@ to reproduce paths in the build being inspected.
 | 4 | `Lcd_Chr`, `Lcd_Out` |
 | 5 | `Motor1_Forward`, `Motor1_Reverse`, `Motor2_Forward`, `Motor2_Reverse` |
 | 6 | `Motor1_Set`, `Motor2_Set` |
+
+### Button debounce
+
+The active-high example drives RB1 after a stable press on RB0. The polling
+loop samples at approximately 100 µs intervals without a timer. With the last
+bounce at cycle 65,000, gpsim observed the LED turn on at cycle 168,817 (-O0)
+and 167,790 (-O2). At 20 MHz these are 20.76 ms and 20.56 ms of stable input.
+
+| Example | Words -O0 / -O2 | RAM bytes | Additional words / bytes vs include-only | Internal calls |
+|---|---:|---:|---:|---:|
+| button | 124 / 105 | 17 | 97 / 85 words, 12 bytes | Button 0 |

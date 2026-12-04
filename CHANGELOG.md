@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Button now rejects a sampled contact bounce between the first and final readings.
+
 * XC8 verification now rejects warnings, unexpected diagnostics, and over-budget examples.
 * The compiler checks peripheral, timer, and GPIO ownership at public call sites.
 

@@ -38,7 +38,7 @@ timer directly. A library attempting to own the same timer then fails to build.
 | `REG.Fn` / `REG.Bn` (mikroC) | `PORTB.F1 = 1;` | only with `EASYPIC_DOT_SYNTAX` (or the translator) |
 | `REG.value` (ext) | `PORTB.value = 0xFF;` | whole byte in dot mode |
 | `EasyPIC_AllDigital()` (ext) | | ADCON1 = 0x06, CMCON = 0x07: PORTA/PORTE digital |
-| `Button(&port, pin, time_ms, active_state)` (mikroC) | `Button(&PORTB, 0, 20, 0)` | 255 if active for time_ms, else 0 |
+| `Button(&port, pin, time_ms, active_state)` (mikroC) | `Button(&PORTB, 0, 20, 0)` | 255 for a stable press, 0 on an inactive sample. Samples every 100 µs plus loop overhead. Zero ms checks immediately |
 
 SFRs with bit aliases: PORTA-E, TRISA-E, TMR0, INTCON, PIR1, PIR2, TMR1L/H, T1CON, TMR2,
 T2CON, SSPBUF, SSPCON, CCPR1L/H, CCP1CON, RCSTA, TXREG, RCREG, CCPR2L/H, CCP2CON, ADRESH,

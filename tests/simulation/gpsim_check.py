@@ -259,6 +259,17 @@ def sc_button(hexf):
     ok = len(toggles) == 1 and 5_000_000 + 20 * CYC_PER_MS <= toggles[0] <= 5_000_000 + 22 * CYC_PER_MS
     return ok, f"RB1 rising edges at cycles {toggles} (want exactly one, ~20 ms after the press at 5,000,000)"
 
+def sc_button_bounce(hexf):
+    extra = "\n".join(["stimulus asynchronous_stimulus", "initial_state 0", "start_cycle 0",
+                       "{ 10000, 1, 50000, 0, 65000, 1, 210000, 0 }", "name contact",
+                       "end", "node nb", "attach nb portb0 contact"])
+    events, _ = run_gpsim(hexf, 250_000, ["portb"], extra)
+    edges = changes([(cycle, (v >> 1) & 1) for cycle, v in series(events, "portb")])
+    rising = [cycle for cycle, state in edges if state]
+    return (len(rising) == 1 and 165000 <= rising[0] < 175000 and edges[-1][1] == 0,
+            f"LED rise cycles {rising}, last contact bounce at cycle 65000")
+
+
 def sc_resources(hexf):
     events, _ = run_gpsim(hexf, 1_600_000, ["pr2", "ccpr1l", "sspcon", "sspbuf"])
     packets = series(events, "sspbuf")
@@ -272,6 +283,7 @@ def sc_resources(hexf):
 
 SCENARIOS = {
     "resources": sc_resources,
+    "button": sc_button_bounce,
     "blink_rb1": lambda h: sc_blink(h),
     "blink_rb1_dot": lambda h: sc_blink(h),
     "led_chase": lambda h: sc_sequence(h, "portb", [1, 2, 4, 8, 16, 32, 64, 128, 1, 2], 1000, 52_000_000),
