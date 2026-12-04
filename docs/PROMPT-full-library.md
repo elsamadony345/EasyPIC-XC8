@@ -1,6 +1,6 @@
 # Prompt: make EasyPIC-XC8 a complete mikroC-style library (+ device extensions)
 
-You are working in my repo **EasyPIC-XC8** (`~/MPLABXProjects/EasyPIC-XC8`, also used by `~/Desktop/section/embedded systems/SmartParking-XC8`). It is a header-only C library that gives Microchip **XC8** a **mikroC PRO for PIC**-style API on the **PIC16F877A** (20 MHz).
+You are working in my repo **EasyPIC-XC8** (also used by the Smart Parking project). It is a header-only C library that gives Microchip **XC8** a **mikroC PRO for PIC**-style API on the **PIC16F877A** (20 MHz).
 
 The goal has two parts:
 
@@ -101,7 +101,7 @@ For each item: implement it, test it, and add a row to `docs/mikroc-compatibilit
 
 ## 3. Part B: device extensions from my parking project
 
-The drivers live in `~/Desktop/section/embedded systems/SmartParking-XC8/`. Move them into EasyPIC as **extensions**, in the same way `include/easypic/motor.h` is an EasyPIC extension and not mikroC.
+The drivers live under `SmartParking-XC8/` in the Smart Parking project. Move them into EasyPIC as **extensions**, in the same way `include/easypic/motor.h` is an EasyPIC extension and not mikroC.
 
 | New module | From | Keep these names (teammates' code calls them) |
 |---|---|---|

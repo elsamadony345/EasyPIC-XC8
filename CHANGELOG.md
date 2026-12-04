@@ -1,5 +1,9 @@
 # Changelog
 
+## After 0.6.0
+
+* Replaced machine-specific paths in the installation guide and project brief before public release.
+
 ## 0.6.0 - 2026-12-04
 
 * Added selective module inclusion, aligned two-channel servo pulses and a configurable sonar echo timeout and rounding mode. SmartParking-XC8 uses all seven extensions on two PIC16F877As. [Release measurements and bench procedures](docs/part-b-drivers.md)

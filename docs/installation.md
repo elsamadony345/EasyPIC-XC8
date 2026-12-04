@@ -29,8 +29,8 @@ Clone or download this repository anywhere, for example `~/MPLABXProjects/EasyPI
 
 **Project Properties** (right-click the project) > **XC8 Global Options > XC8 Compiler** >
 option category **Preprocessing and messages** > **Include directories** > `...` >
-add the library's `include` folder, e.g. `/Users/<you>/MPLABXProjects/EasyPIC-XC8/include`.
-A relative path such as `../EasyPIC-XC8/include` also works and keeps the project portable.
+select the library's `include` folder. If the project and the EasyPIC-XC8 checkout
+share a parent directory, enter `../EasyPIC-XC8/include`.
 
 ## 5. Write the program
 

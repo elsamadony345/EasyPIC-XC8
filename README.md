@@ -1,5 +1,7 @@
 # EasyPIC-XC8
 
+verified with XC8 4.00 + gpsim; not yet verified on SimulIDE or hardware
+
 **mikroC-style programming for the free Microchip XC8 compiler.** Write
 `Lcd_Out(1, 1, "Hello")`, `UART1_Init(9600)`, `ADC_Read(0)`, `Delay_ms(200)` and `RB1_bit = 1`
 on a PIC16F877A, keep using MPLAB X and SimulIDE, and pay for nothing.
