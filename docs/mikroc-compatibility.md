@@ -92,6 +92,13 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 | `ispunct` | XC8 `<ctype.h>` | Partial. XC8 excludes space and includes @. The PIC 7.x published ranges include space and omit @. |
 | `toupper`, `tolower` | Same names in `<ctype.h>` | Done |
 
+## String and memory functions
+
+| mikroC PIC routine | XC8 equivalent | Coverage |
+|---|---|---|
+| `memchr`, `memcmp`, `memcpy`, `memmove`, `memset` | Same names in `<string.h>` | Done |
+| `strcat`, `strchr`, `strcmp`, `strcpy`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strspn`, `strstr`, `strcspn`, `strpbrk`, `strrchr`, `strtok` | Same names in `<string.h>` | Done |
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

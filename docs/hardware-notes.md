@@ -215,3 +215,16 @@ common ground. At 9600 8N1 the `ctype` example echoes lowercase ASCII as
 uppercase and passes other bytes through. It uses 132/106 program words at
 -O0/-O2 and 15 bytes of RAM at both. All 13 XC8 character macros expand
 without calls in the compile fixture. They use no peripheral or timer.
+
+### String and memory operations
+
+Connect RC6 to the RX of a 5 V compatible serial adapter and join grounds.
+The `string` example prints `blue` at 9600 8N1. It uses 200/167 words at
+-O0/-O2 and 30 bytes of RAM at both. The fixture calling all 19 operations uses
+1361/1187 words and 58 bytes. The routines use no peripherals or timers.
+
+| Internal calls at both levels | Routines |
+|---:|---|
+| 0 | memchr, memcmp, memcpy, memmove, memset, strcat, strchr, strcmp, strcpy, strlen, strncat, strncmp, strncpy |
+| 1 | strcspn, strpbrk, strrchr, strspn, strstr |
+| 2 | strtok |

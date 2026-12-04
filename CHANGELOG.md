@@ -6,6 +6,8 @@
 
 * Mapped the PIC character predicates and case conversions to XC8.
 
+* Mapped byte strings and memory operations to the XC8 runtime.
+
 * Added integer sprintf, sprinti and sprintl with decimal width and zero-padding.
 
 * Completed decimal, hex, BCD and single-precision conversions, with 16-bit decimal parsing.

@@ -92,6 +92,12 @@ Include `<ctype.h>` and pass an unsigned character value or EOF. Save the input
 in a local variable when it comes from a peripheral or an expression with side
 effects. XC8 v4.00 implements several predicates as macros that read it twice.
 
+## String and memory functions
+
+Include `<string.h>` for byte strings and memory operations. Destination
+buffers must be writable. Use `memmove` when the source and destination
+overlap. `strtok` modifies its input and retains parser state between calls.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

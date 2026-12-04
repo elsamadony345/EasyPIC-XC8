@@ -124,6 +124,12 @@ int main(void) {
           && isxdigit('f') && !isxdigit('g') && toupper('q') == 'Q' && tolower('Q') == 'q',
           "ASCII case conversion and boundaries");
 
+    {
+        char overlap[] = "abcd";
+        memmove(overlap + 1, overlap, 3);
+        CHECK(!strcmp(overlap, "aabc") && strcspn(overlap, "bc") == 2, "string mappings");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");
