@@ -6,6 +6,10 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_RC522_ONLY
+static unsigned char reader_byte(unsigned char value);
+#define EP_SPI_CLOCK(b) do { EP_SSPBUF.value = reader_byte(b); } while (0)
+#endif
 #ifdef EP_TEST_TOUCH_PANEL_ONLY
 static unsigned int ep_test_touch_adc(unsigned char channel);
 #define EP_TP_SAMPLE ep_test_touch_adc
@@ -264,8 +268,59 @@ static int fails, checks;
 #define STR(fn, val, expect, size) do { char b[size]; memset(b, 'X', sizeof b); fn(val, b); \
     CHECK(strcmp(b, expect) == 0, #fn "(%ld) = \"%s\", want \"%s\"", (long)(val), b, expect); } while (0)
 
+#ifdef EP_TEST_RC522_ONLY
+static unsigned char reader_regs[64], reader_fifo[8], reader_size, reader_position;
+static unsigned char reader_address, reader_data_phase, reader_fault, reader_bad_cs;
+static unsigned char reader_byte(unsigned char value) {
+    if (RC522_CS) reader_bad_cs = 1;
+    reader_data_phase ^= 1u;
+    if (reader_data_phase) {
+        reader_address = value;
+        return 0;
+    }
+    unsigned char reg = (reader_address >> 1) & 63u;
+    if (reader_address & 0x80u) {
+        if (reg == 9) return reader_fifo[reader_position++];
+        return reg == 10 ? reader_size : reader_regs[reg];
+    }
+    reader_regs[reg] = value;
+    if (reg == 10 && (value & 0x80)) reader_position = reader_size = 0;
+    if (reg == 9 && reader_size < sizeof reader_fifo) reader_fifo[reader_size++] = value;
+    if (reg == 13 && (value & 0x80)) {
+        reader_regs[4] = reader_fault == 1 ? 1 : 0x30;
+        reader_regs[6] = reader_fault == 2 ? 8 : 0;
+        reader_regs[12] = reader_fault == 5 ? 1 : 0;
+        if (reader_fifo[0] == 0x26 && reader_size == 1 && value == 0x87) {
+            reader_fifo[0] = 4; reader_fifo[1] = 0; reader_size = 2;
+        } else if (reader_fifo[0] == 0x93 && reader_fifo[1] == 0x20 && reader_size == 2) {
+            reader_fifo[0] = reader_fault == 4 ? 0x88 : 1;
+            reader_fifo[1] = 2; reader_fifo[2] = 3; reader_fifo[3] = 4;
+            reader_fifo[4] = reader_fifo[0] ^ 2 ^ 3 ^ 4 ^ (reader_fault == 3);
+            reader_size = 5;
+        } else reader_regs[6] = 1;
+    }
+    return 0;
+}
+#endif
+
 int main(void) {
-#ifdef EP_TEST_I2C_ONLY
+#ifdef EP_TEST_RC522_ONLY
+    unsigned char uid[4] = {0}, atqa[2], n = 1, req = 0x26;
+    reader_regs[0x37] = 0x92;
+    CHECK(RFID_Init() == 0x92 && (EP_SSPCON.value & 15) == 2 && !reader_bad_cs,
+          "reader version, CS and Fosc/64 clock");
+    CHECK(RFID_GetCard(uid) && memcmp(uid, "\1\2\3\4", 4) == 0, "first complete UID");
+    CHECK(!RFID_GetCard(uid), "held UID suppressed");
+    reader_fault = 1;
+    CHECK(!RFID_GetCard(uid) && !RFID_GetCard(uid) && !RFID_GetCard(uid), "three misses release UID");
+    reader_fault = 0; CHECK(RFID_GetCard(uid), "UID accepted after removal");
+    CHECK(RC522_Transceive(&req, 1, atqa, &n, 7) == RC522_STATUS_ERROR && n == 1,
+          "reply exceeding the supplied capacity rejected");
+    reader_fault = 2; CHECK(RC522_Request(atqa) == RC522_STATUS_ERROR, "collision rejected");
+    reader_fault = 3; CHECK(RC522_Anticoll(uid) == RC522_STATUS_ERROR, "corrupt BCC rejected");
+    reader_fault = 4; CHECK(RC522_Anticoll(uid) == RC522_STATUS_LONG_UID, "cascade tag reported");
+    reader_fault = 5; CHECK(RC522_Anticoll(uid) == RC522_STATUS_ERROR, "partial last byte rejected");
+#elif defined(EP_TEST_I2C_ONLY)
     /* I2C: SSPADD at compile time */
     CHECK(EP_I2C_SSPADD(100000) == 49 && EP_I2C_OK(100000), "I2C 100 kHz -> SSPADD 49");
     CHECK(EP_I2C_SSPADD(400000) == 11 && EP_I2C_OK(400000), "I2C 400 kHz -> SSPADD 11");

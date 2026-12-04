@@ -343,3 +343,7 @@ implementation is possible in principle; protocol and socket costs are unmeasure
 A 240×320 RGB565 framebuffer requires 153600 bytes, while a streamed solid fill
 requires no PIC framebuffer. A 512-byte CF sector exceeds the PIC RAM total by
 144 bytes. The IDENTIFY probe consumes a word at a time. The three probes were compiled only.
+
+## MFRC522 extension
+
+EasyPIC supplies register access and four-byte UID detection over the hardware MSSP. The RC522 and RFID entry points are device extensions.

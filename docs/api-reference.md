@@ -440,3 +440,25 @@ Chip select is any pin you drive yourself. SPI and I2C share the MSSP: one at a 
 `Soft_UART_Break()` is a call-free ISR macro for an enabled RX pin. It cancels a
 pending start-bit wait. `Soft_UART_Read(&error)` then reports error 255. An idle
 abort does not affect the next read. A framing error or timeout returns error 1.
+
+## MFRC522 reader
+
+`RFID_Init()` resets the reader, initializes the MSSP in SPI mode 0 and
+returns VersionReg. `RFID_GetCard(uid)` returns 1 and copies four UID bytes
+for a newly seen card. It suppresses repeats until the UID changes or three
+successive polls miss. Allocate four bytes for `uid` and call the initializer
+before polling. Longer cascade UIDs are unsupported.
+
+| Low-level call | Behavior |
+|---|---|
+| `RC522_Read(reg)`, `RC522_Write(reg, value)` | Transfer one chip register using CS. |
+| `RC522_AntennaOn()`, `RC522_Init()` | Enable the RF antenna or perform reader register setup on an already configured bus. |
+| `RC522_Transceive(send, n, back, &length, last_bits)` | Send up to 64 bytes. Supply receive capacity in length. On success, length holds the received byte count. last_bits is 0 for a full byte or 1–7 for a partial final byte. |
+| `RC522_Request(atqa)`, `RC522_Anticoll(uid)` | Read the two-byte ATQA or the four-byte first-level UID and validate its BCC. |
+
+The last three transfers return `RC522_STATUS_OK`, `RC522_STATUS_TIMEOUT`,
+`RC522_STATUS_ERROR` or, for an anticollision cascade tag,
+`RC522_STATUS_LONG_UID`. Set `RC522_SPI_CLOCK` above the include to select
+the SPI divider. Its default is `_SPI_MASTER_OSC_DIV64` (312.5 kHz at 20 MHz).
+The alternate Timer2 source requires the application to configure Timer2.
+Set all four pin definitions together to override CS and RST.

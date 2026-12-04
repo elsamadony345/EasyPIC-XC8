@@ -602,6 +602,18 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_rc522(hexf):
+    # Tie MISO low to model an absent reader. Validate bytes the PIC actually clocks.
+    events, _ = run_gpsim(hexf, 1000000, ["sspbuf", "sspcon", "txreg", "portc"])
+    data = [v for _, v in series(events, "sspbuf")]
+    control = [v for _, v in series(events, "sspcon")]
+    tx = bytes(v for _, v in series(events, "txreg"))
+    pairs = list(zip(data[::2], data[1::2]))
+    ok = (0x22 in control and (0x02, 0x0f) in pairs and (0xee, 0) in pairs
+          and (0x12, 0x26) in pairs and (0x1a, 0x87) in pairs and b"00\r\n" in tx)
+    return ok, f"Fosc/64, soft reset, version read and seven-bit REQA, UART {tx[:4]!r}"
+
+
 def sc_eeprom(hexf):
     events, _=run_gpsim(hexf,150000,["portb","eeadr","eecon1"])
     ok=any(v==0x10 for _,v in series(events,"eeadr")) and any(v&2 for _,v in series(events,"eecon1"))
@@ -810,6 +822,7 @@ SCENARIOS = {
     "builtins": sc_builtins,
     "i2c": sc_i2c,
     "eeprom": sc_eeprom,
+    "rc522": sc_rc522,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

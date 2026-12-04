@@ -33,12 +33,13 @@ void main(void) {
 * **Tested on the real compiler** - XC8 v4.00, with peripheral and timing scenarios run
   in gpsim ([results](docs/testing.md)).
 
-## Status (v0.5.0, PIC16F877A)
+## Status (PIC16F877A)
 
 [Release measurements, commits and bench procedures](docs/release-0.5.0.md)
 
 | Module | API | Status |
 |---|---|---|
+| MFRC522 reader (extension) | `RFID_Init`, `RFID_GetCard`, `RC522_*` | Unreleased. XC8, register-model and gpsim coverage |
 | Pins & ports | `RB1_bit`, `TRISB1_bit`, `PORTB_F1`, `PORTB.F1` (dot mode), `Button()` | XC8 + gpsim, including contact bounce |
 | Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |

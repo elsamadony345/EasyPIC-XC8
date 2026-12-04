@@ -563,3 +563,26 @@ the Timer2 prescaler, period and ten-bit compare registers.
 | Words -O0/-O2 | RAM bytes -O0/-O2 | Maximum internal calls |
 |---:|---:|---|
 | 1217/1174 | 76/76 | Init calls one leaf, Set_Duty goes two levels deep, Start and Stop are leaves |
+
+### MFRC522 reader
+
+At 20 MHz the default SPI clock is Fosc/64 (312.5 kHz). Connect RC3 to SCK,
+RC5 to MOSI, MISO to RC4, RC0 to SDA/SS and RC2 to RST. Power the reader
+at 3.3 V and use compatible levels in both directions between it and a 5 V PIC.
+Join grounds. Connect RC6 to a compatible TTL serial receiver at 9600 8N1.
+At reset the example prints the version byte, usually 91 or 92. Present a
+four-byte UID tag to see eight hex digits once. Removing it for at least
+three polls lets the same tag register again.
+
+| Example | Words -O0/-O2 | RAM bytes -O0/-O2 | Calls below main |
+|---|---:|---:|---:|
+| rc522 | 2022/1870 | 116/116 | 4/4 |
+
+Internal depths measured in the all-API listing at both levels are 0 for
+`RC522_Read` and `RC522_Write`, 1 for `RC522_AntennaOn` and
+`RC522_Transceive`, 2 for `RC522_Init`, `RC522_Request` and `RC522_Anticoll`,
+and 3 for `RFID_Init` and `RFID_GetCard`. The linker reserves seven state
+bytes when used and zero in the include-only test. gpsim checked the SPI
+divider, reset command, version read and seven-bit REQA. The host reader
+model checked UID handling, capacity, collision, BCC and partial frames.
+Physical reader operation has not been tested.

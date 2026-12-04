@@ -22,4 +22,6 @@ for opt in ("O0", "O2"):
     root = build / ("xc8-" + opt)
     check(root / "compile/t_include_only/t_include_only.map", "ep_s1_state", 0)
     check(root / "examples/s1d13700/s1d13700.map", "ep_s1_state", 9)
+    check(root / "compile/t_include_only/t_include_only.map", "ep_rc522_state", 0)
+    check(root / "examples/rc522/rc522.map", "ep_rc522_state", 7)
 print("Driver RAM allocations checked at -O0 and -O2")
