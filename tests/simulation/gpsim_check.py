@@ -582,6 +582,12 @@ def sc_memory_manager(hexf):
     return bool(out and out[-1][1]&1), f"RB0 full coalescing and pointer readback {out[-1:]}"
 
 
+def sc_printout(hexf):
+    events, _ = run_gpsim(hexf, 350000, ["txreg"])
+    data = bytes(v for _,v in series(events,"txreg"))
+    return data == b"ID=002A count=-7%", f"UART sink {data!r}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -761,6 +767,7 @@ SCENARIOS = {
     "canspi": sc_canspi,
     "mmc": sc_mmc,
     "memory_manager": sc_memory_manager,
+    "printout": sc_printout,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

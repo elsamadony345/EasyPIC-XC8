@@ -508,3 +508,11 @@ Connect RB0 through a 1 kΩ resistor and LED to ground. The example allocates tw
 The example uses 1665/1589 words and 113/113 RAM bytes at -O0/-O2.
 
 0 internal calls for `alloc`, `available`, `free`, `reserve`.
+
+### PrintOut
+
+Wire RC6 to a 5 V-compatible serial receiver and join grounds. At 9600 8N1 the example prints ID=002A count=-7%. Both gpsim builds reproduced the complete byte stream. The measured two-call path includes the UART callback body.
+
+The example uses 2150/1989 words and 119/119 RAM bytes at -O0/-O2.
+
+2 internal calls for `PrintOut`.

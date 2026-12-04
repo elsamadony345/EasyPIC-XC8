@@ -303,6 +303,10 @@ Mmc_Init returns 0 on success and negotiates SDHC/SDXC block or SDSC/MMC byte ad
 
 Call MM_Init before allocating. Malloc(size) returns a pointer or null. FreeMem(pointer,size) requires the original pointer and size. MM_LargestFreeMemBlock and MM_TotalFreeMemSize report available payload bytes. The default arena is 32 bytes; an application can define HEAP_SIZE before EasyPIC.h for a different two-to-96-byte contiguous arena. Explicitly configured arenas reserve their RAM even if unused. Every block costs one byte of metadata. Reinitialization invalidates outstanding pointers.
 
+## PrintOut
+
+Pass a void callback taking one char, followed by the format and arguments. PrintOut sends each character directly to the callback. Its integer format grammar is shared with sprinti/sprintl. A UART callback is shown in the example. No line buffer is required.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

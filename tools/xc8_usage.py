@@ -33,8 +33,9 @@ def call_paths(path):
         if definition:
             node = definition[1]
             edges.setdefault(node, set())
-        elif node and re.fullmatch(r"\s+[_a-zA-Z][\w$@]*\s*", line):
-            edges[node].add(line.strip())
+        elif node and (callee := re.fullmatch(r"\s+([_a-zA-Z][\w$@]*)(?:\s+\*)?\s*", line)):
+            # XC8 marks possible function-pointer targets with a trailing star.
+            edges[node].add(callee[1])
         elif line.strip().startswith("-----"):
             node = None
 

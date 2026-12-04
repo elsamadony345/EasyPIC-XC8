@@ -160,6 +160,10 @@ static unsigned char sd_card_byte(unsigned char v) {
     return 255;
 }
 #endif
+#ifdef EP_TEST_PRINTOUT_ONLY
+static char printed[64]; static unsigned char print_used;
+static void print_sink(char c) { if (print_used+1u<sizeof printed) printed[print_used++]=c; }
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -517,6 +521,11 @@ int main(void) {
     FreeMem(a,7);FreeMem(c,4);FreeMem(c,4);
     CHECK(MM_LargestFreeMemBlock()==31 && MM_TotalFreeMemSize()==31,"two-sided coalescing and repeat free");
     CHECK(!Malloc(0) && !Malloc(1000) && Malloc(31) && !Malloc(1),"empty, oversized and exact-fit requests");
+#elif defined(EP_TEST_PRINTOUT_ONLY)
+    PrintOut(print_sink,"[%04d] %u/%ld %08lu %x %X %c %s %%",-12,42u,-12345L,9UL,26u,26u,'Z',"pic");
+    CHECK(!strcmp(printed,"[-012] 42/-12345 00000009 1a 1A Z pic %"),"PrintOut callback receives formatted characters");
+    print_used=0; PrintOut(print_sink,"[%4s][%3c]","AB",'Z'); printed[print_used]=0;
+    CHECK(!strcmp(printed,"[  AB][  Z]"),"character and string field width");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

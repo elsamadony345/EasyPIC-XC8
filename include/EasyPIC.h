@@ -95,6 +95,7 @@
 #include "easypic/canspi.h"
 #include "easypic/mmc.h"
 #include "easypic/memory_manager.h"
+#include "easypic/printout.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

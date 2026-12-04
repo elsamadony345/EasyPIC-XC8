@@ -67,6 +67,7 @@ void main(void) {
 | MCP2515 CAN over SPI | Added MCP2515 CAN frames, masks, filters and timing over hardware SPI | XC8, host and gpsim |
 | Raw SD/MMC storage | Added chunked 512-byte SD/MMC sector transfers and card identification | XC8, host and gpsim |
 | Memory manager | Added a bounded, coalescing PIC memory allocator | XC8, host and gpsim |
+| PrintOut | Added streaming integer PrintOut with a character callback | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

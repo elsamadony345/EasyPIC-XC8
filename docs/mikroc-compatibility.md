@@ -213,6 +213,10 @@ Partial. CID, CSD and initialization use the 7.x names. Raw sector reads/writes 
 
 Done for all five PIC memory-manager calls. The arena resides in one bank. Allocation uses first fit and FreeMem merges neighboring free blocks.
 
+## PrintOut
+
+Partial. An integer-only counterpart of the PIC18 PrintOut is available on this PIC16. It accepts the Sprint formats, width, zero padding and %%. Floating-point, precision and pointer formats are outside the integer formatter.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
