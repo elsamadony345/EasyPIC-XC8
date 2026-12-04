@@ -175,6 +175,12 @@ Partial. The controller, internal-ROM text, cursor, two panels, pixel and
 shape operations, sprites and bitmap streaming are supported. Advanced
 Visual GLCD font containers require a separate resource-format decoder.
 
+## Epson S1D13700 graphic LCD
+
+Done for the 25 published S1D13700 calls in the 8080 single-panel
+configuration. Native text and graphics are stored in the display controller.
+Initialization follows the register sequence in Epson X42A-A-002-04 §15.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

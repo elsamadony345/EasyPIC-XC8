@@ -32,6 +32,8 @@
 
 * Added T6963C controller, graphic and text panels and streamed bitmap drawing.
 
+* Added the Epson S1D13700 indirect display interface and graphics operations.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

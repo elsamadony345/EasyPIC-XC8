@@ -22,4 +22,5 @@ for OPT in -O0 -O2; do
 done
 
 python3 -I "$ROOT/tests/feasibility/flash_check.py"
+python3 -I "$ROOT/tests/feasibility/driver_state_check.py"
 exec python3 -I "$HERE/grade_xc8.py" "$ROOT"

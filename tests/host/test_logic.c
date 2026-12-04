@@ -81,6 +81,10 @@ static unsigned char ks_ram[2][8][64], ks_x[2], ks_page[2], ks_latch[2], ks_high
 static unsigned char tc_ram[128],tc_recent,tc_previous,tc_read;
 static unsigned int tc_ptr,tc_state[4];
 #endif
+#ifdef EP_TEST_S1D13700_ONLY
+static unsigned char s1_mem[128], s1_cmd, s1_index, s1_addr_low;
+static unsigned int s1_ptr;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -155,6 +159,18 @@ static void ep_test_delay_us(void) {
             else if ((d & 0xf8u)==0xf8u) tc_ram[tc_ptr]|=(unsigned char)(1u<<(d&7u));
             else if ((d & 0xf8u)==0xf0u) tc_ram[tc_ptr]&=(unsigned char)~(1u<<(d&7u));
         }
+    }
+#endif
+#ifdef EP_TEST_S1D13700_ONLY
+    if (!S1D13700_CS && S1D13700_RES) {
+        if (!S1D13700_WR) {
+            unsigned char b=EP_PORTD.value;
+            if (S1D13700_A0) { s1_cmd=b; s1_index=0; }
+            else if (s1_cmd==0x42 && s1_ptr<sizeof s1_mem) s1_mem[s1_ptr++]=b;
+            else if (s1_cmd==0x46) {
+                if (s1_index++) s1_ptr=s1_addr_low|((unsigned)b<<8); else s1_addr_low=b;
+            }
+        } else if (!S1D13700_RD && s1_cmd==0x43 && s1_ptr<sizeof s1_mem) EP_PORTD.value=s1_mem[s1_ptr++];
     }
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
@@ -325,6 +341,19 @@ int main(void) {
     static const unsigned char stripe[]={0x80,0x40};
     T6963C_sprite(0,0,stripe,8,2); CHECK(tc_ram[0]==0x80 && tc_ram[3]==0x40, "row-packed sprite");
     T6963C_line(0,4,15,4,1); CHECK(tc_ram[12]==255 && tc_ram[13]==255, "continuous raster line");
+#elif defined(EP_TEST_S1D13700_ONLY)
+    S1D13700_Init(24,16);
+    CHECK(ep_s1_state.graphics_base==6 && ep_s1_state.graphics_size==48 && ep_s1_state.layers==0x14, "Epson text and graphics layout");
+    S1D13700_Write_Text("AB",1,1,S1D13700_OVERLAY_XOR);
+    CHECK(s1_mem[4]=='A' && s1_mem[5]=='B', "Epson text characters");
+    S1D13700_GrFill(0); S1D13700_Dot(9,2,1); CHECK(s1_mem[13]==0x40, "Epson graphics read/modify/write");
+    S1D13700_Dot(9,2,2); CHECK(!s1_mem[13], "Epson XOR");
+    S1D13700_Display_GrLayer(0); S1D13700_Display_Cursor(2);
+    CHECK(ep_s1_state.layers==6, "independent display layers and cursor");
+    S1D13700_Rectangle(0,0,8,2,1); CHECK(s1_mem[6]==255 && s1_mem[7]==0x80, "Epson rectangle");
+    static const unsigned char b[]={0x80,0x40};
+    S1D13700_PartialImage(2,4,2,2,8,2,b);
+    CHECK(s1_mem[18]==0x20 && s1_mem[21]==0x10,"Epson unaligned image");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

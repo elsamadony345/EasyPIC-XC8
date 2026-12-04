@@ -1,0 +1,25 @@
+"""Check XC8's RAM reservation for a driver in used and unused programs."""
+import re
+from pathlib import Path
+
+
+def check(image, symbol, size):
+    memory_map = image.read_text()
+    sections = memory_map.split("\nTOTAL ", 1)[1].split("\nSEGMENTS", 1)[0]
+    section = "ram_" + symbol
+    row = re.search(rf"^\s+{section}\s+([0-9A-F]+)\s+\w+\s+([0-9A-F]+)", sections, re.M)
+    allocated = int(row[2], 16) if row else 0
+    if allocated != size:
+        raise SystemExit(f"{image}: expected {size} bytes for {section}, found {allocated}")
+    if size:
+        label = re.search(rf"^_{symbol}\s+{section}\s+([0-9A-F]+)$", memory_map, re.M)
+        if not label or int(label[1], 16) != int(row[1], 16):
+            raise SystemExit(f"{image}: {symbol} does not address the allocated RAM")
+
+
+build = Path(__file__).resolve().parents[2] / "build"
+for opt in ("O0", "O2"):
+    root = build / ("xc8-" + opt)
+    check(root / "compile/t_include_only/t_include_only.map", "ep_s1_state", 0)
+    check(root / "examples/s1d13700/s1d13700.map", "ep_s1_state", 9)
+print("Driver RAM allocations checked at -O0 and -O2")

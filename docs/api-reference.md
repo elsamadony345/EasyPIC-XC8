@@ -256,6 +256,21 @@ poll STA0 and STA1, with a bounded wait for a disconnected controller.
 Images are row-major, high bit first within each 5–8 pixel cell. Use
 Set_Ext_Buffer with Ext_Image/Ext_PartialImage to stream an external image.
 
+## Epson S1D13700 graphic LCD
+
+Use `S1D13700_Init(width,height)` with an S1D13700F01 in indirect,
+single-panel, generic 8080 interface mode. Connect the eight data pins
+and WR, RD, A0, RESET and CS. Override `S1D13700_DATA` and the named
+control pins with their `_Direction` settings. The text layer uses the
+internal 8×8 CGROM. The graphics layer follows the text RAM and accepts
+row-major, MSB-first monochrome images. The controller's 32 KiB display
+RAM holds both layers. Use Read_Parameter/Write_Parameter/Write_Command for
+raw commands. Fill takes a byte, start address and length. GrFill/TxtFill
+target a layer. Display_GrLayer/Display_TxtLayer/Display_Cursor select
+off/on/flash. Set_Cursor sets shape and cell size minus one. Write_Char
+and Write_Text take column, row and an overlay mode. Dot, lines, rectangles,
+rounded rectangles, boxes and circles use pixels and colors 0/1/2.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

@@ -435,6 +435,24 @@ def sc_t6963c(hexf):
     return settings=={0x40:3840,0x41:30,0x42:0,0x43:30} and out==bytes([48,41,35]), f"area/home {settings}, ROM text bytes {list(out)}"
 
 
+def sc_s1d13700(hexf):
+    events, _ = run_gpsim(hexf, 2200000, ["portb","portd"])
+    ctrl=data=cmd=ptr=0
+    params=[]; text={}
+    for _,reg,v in events:
+        if reg=="portd": data=v
+        else:
+            if not ctrl & 1 and v & 1 and not ctrl & 16 and ctrl & 8:
+                if ctrl & 4: cmd=data; params=[]
+                elif cmd==0x42: text[ptr]=data; ptr+=1
+                else:
+                    params.append(data)
+                    if cmd==0x46 and len(params)==2: ptr=params[0]|(params[1]<<8)
+            ctrl=v
+    out=bytes(text.get(i,0) for i in range(4))
+    return out==b"PIC " and text.get(1199)==32, f"VRAM text {out!r}, last text cell {text.get(1199)}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -605,6 +623,7 @@ SCENARIOS = {
     "expander": sc_expander,
     "glcd": sc_glcd,
     "t6963c": sc_t6963c,
+    "s1d13700": sc_s1d13700,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

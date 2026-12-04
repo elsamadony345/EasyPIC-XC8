@@ -391,3 +391,20 @@ Raw command/data, ready, cursor height and reader registration have depth
 zero. Pointer, dot/bit, text, ordinary fills, panel selection, cursor/layer
 controls and full images reach one internal call. Init, panelFill, shapes,
 sprites and partial images reach two, excluding the user's callback body.
+
+### Epson S1D13700
+
+Use a 320×240 single-panel module configured for the generic indirect 8080
+interface. Connect D0–D7 to RD0–RD7 and WR, RD, A0, RESET and CS to
+RB0–RB4 respectively. Join grounds and use the panel's specified supply,
+contrast and logic levels. A 5 V PIC needs a level translator for
+non-5 V-tolerant inputs and a bidirectional translator for the data bus.
+The example clears the text layer and displays `PIC` in the first three
+cells. At both optimization levels gpsim decoded those cells and the
+space at address 1199. The host model also exercised graphics RAM.
+
+The example occupies 1878/1817 words at -O0/-O2 and 82 bytes of PIC RAM at
+both levels. The driver reserves nine bytes of persistent working state only
+when linked. It uses no timer. Raw command, read and write operations have
+internal depth zero. Init, fills, cursor, layer, text, dot and full-image
+operations have depth one. Lines, shapes and partial images reach depth two.
