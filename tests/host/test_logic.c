@@ -6,6 +6,43 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_AT24C_ONLY
+#define AT24C_KBIT 32
+static unsigned char ee_mem[4096], ee_phase, ee_error, ee_busy, ee_written, ee_ack_count;
+static unsigned char ee_transactions, ee_page_writes, ee_absent, ee_fail_read, ee_fail_data;
+static unsigned int ee_address, ee_page;
+static unsigned char ee_start(void) { ee_error = ee_phase = 0; ++ee_transactions; return 0; }
+static unsigned char ee_wr(unsigned char v) {
+    switch (ee_phase) {
+    case 0:
+        if ((v & 0xfe) != 0xa0 || ee_absent) return 1;
+        if (ee_busy) { --ee_busy; return 1; }
+        ee_phase = (v & 1) ? 4 : 1; return 0;
+    case 1: ee_address = (unsigned int)v << 8; ee_phase = 2; return 0;
+    case 2: ee_address |= v; ee_page = ee_address & ~31u; ee_phase = 3; return 0;
+    case 3:
+        if (ee_fail_data) return 1;
+        ee_mem[ee_address] = v; ee_address = ee_page | ((ee_address + 1u) & 31u);
+        ee_written = 1; return 0;
+    default: return 1;
+    }
+}
+static unsigned char ee_rd(unsigned char ack) {
+    if (ee_phase != 4 || ee_fail_read) ee_error = 1;
+    ee_ack_count += ack;
+    return ee_mem[ee_address++];
+}
+static void ee_stop(void) {
+    if (ee_written) { ++ee_page_writes; ee_busy = 2; ee_written = 0; }
+    ee_phase = 0;
+}
+#define EP_AT24_START() ee_start()
+#define EP_AT24_STOP() ee_stop()
+#define EP_AT24_RESTART() ((void)(ee_phase = 0))
+#define EP_AT24_WR(v) ee_wr(v)
+#define EP_AT24_RD(a) ee_rd(a)
+#define EP_AT24_ERROR() ee_error
+#endif
 #ifdef EP_TEST_DFPLAYER_ONLY
 #define DF_QSIZE 16
 #endif
@@ -358,7 +395,25 @@ static void sensor_write(unsigned char value) {
 #endif
 
 int main(void) {
-#ifdef EP_TEST_DFPLAYER_ONLY
+#ifdef EP_TEST_AT24C_ONLY
+    unsigned char data[44], got[44];
+    for (unsigned char i=0; i<sizeof data; ++i) data[i] = 17+i;
+    AT24C_Init();
+    CHECK(AT24C_Write(31, data, sizeof data) && ee_page_writes == 3 && !ee_busy &&
+          !memcmp(ee_mem+31, data, sizeof data), "split three pages, ACK-poll including final write");
+    CHECK(AT24C_Read(31, got, sizeof got) && !memcmp(got, data, sizeof data) &&
+          ee_ack_count == 43 && !ee_phase, "sequential read with ACK and final NACK");
+    CHECK(AT24C_Write(4095, data, 1) && !AT24C_Write(4095, data, 2), "last byte and invalid span");
+    ee_transactions = 0;
+    CHECK(AT24C_Read(5, 0, 0) && !AT24C_Read(5, 0, 1) && !AT24C_Write(65530u,data,20) &&
+          !ee_transactions, "empty and invalid operations avoid bus access");
+    ee_absent = 1;
+    CHECK(!AT24C_Ready() && ee_transactions == 21 && !ee_phase, "bounded absent-device polling");
+    ee_absent = 0; ee_fail_data = 1;
+    CHECK(!AT24C_Write(7,data,1) && !ee_phase, "NACK during data releases the bus");
+    ee_fail_read = 1; got[0] = 0x77;
+    CHECK(!AT24C_Read(7,got,1) && got[0] == 0x77 && !ee_phase, "failed read preserves unread output");
+#elif defined(EP_TEST_DFPLAYER_ONLY)
     unsigned char frame[10], expected[] = {0x7e,0xff,6,0x12,0,1,2,0xfe,0xe6,0xef};
     EP_PIR1.F4 = 1;
     DF_Init(31);

@@ -671,6 +671,15 @@ def sc_eeprom(hexf):
     return bool(ok and pins and pins[-1][1]&1), "EEPROM write 0x10 and successful RB0 readback"
 
 
+def sc_at24c(hexf):
+    wiring="\n".join([f'module library "{MODULE_LIBRARY}"',"module load pullup SCL","module load pullup SDA",
+                      "module load I2C-EEPROM256k nv","node scl sda","attach scl SCL.pin nv.SCL portc3","attach sda SDA.pin nv.SDA portc4"])
+    ev, _ = run_gpsim(hexf, 300000, ["portb", "sspbuf"], wiring)
+    bus = [v for _, v in series(ev, "sspbuf")]
+    ok = series(ev, "portb")[-1][1] == 3 and 0xa1 in bus
+    return ok, f"24C256 page boundary write/read, RB0/RB1 and bus bytes {bus}"
+
+
 def sc_i2c(hexf):
     wiring="\n".join([f'module library "{MODULE_LIBRARY}"',"module load pullup SCL","module load pullup SDA",
                       "module load I2C-EEPROM256k nv","node scl sda","attach scl SCL.pin nv.SCL portc3","attach sda SDA.pin nv.SDA portc4"])
@@ -877,6 +886,7 @@ SCENARIOS = {
     "hcsr04": sc_hcsr04,
     "servo": sc_servo,
     "dfplayer": sc_dfplayer,
+    "at24c": sc_at24c,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

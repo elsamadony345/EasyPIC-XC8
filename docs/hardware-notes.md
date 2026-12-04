@@ -685,3 +685,24 @@ and `DF_Flush`, 2 for `DF_PlayTrack`, `DF_PlayMp3Folder` and `DF_SetVolume`,
 and 3 for `DF_Init`. gpsim decoded the complete volume and 0x12 frames.
 Host tests checked ring wrap, full-queue frame rejection and 16-bit track
 numbers. Physical playback testing is pending.
+
+### AT24C external EEPROM
+
+For the example use a 24C256 with A0–A2 and WP at ground, VCC and GND
+connected according to the chip rating, and a common PIC ground. Wire RC3
+to SCL and RC4 to SDA, each with a 4.7 kΩ pull-up to a compatible rail.
+Reserve addresses 0x003F and 0x0040 for the example. It writes 0x5A and
+0xC3 on opposite sides of a 64-byte page boundary. RB0 lights after the
+write completes, and RB1 lights after both bytes read back correctly.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
+|---|---:|---:|
+| 24C256 example | 1905/1697 | 90/90 |
+| All APIs, 24C512 at 0x57 | 1895/1694 | 88/88 |
+
+`AT24C_Init` issues a leaf call (internal depth 0). `AT24C_Ready`,
+`AT24C_Read` and `AT24C_Write` each measure depth 3 at both levels.
+The 32/64-kbit chips use 32-byte pages, 128/256 use 64-byte pages, and
+512 uses 128-byte pages. gpsim verified the two writes and sequential
+read on a 24C256 model. A separate host model enforced page wrap and
+busy NACKs. Physical testing is pending.

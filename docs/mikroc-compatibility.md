@@ -364,3 +364,7 @@ The `Servo_*` functions and `SERVO_ISR()` schedule RC servo pulses independently
 ## DFPlayer Mini extension
 
 The `DF_*` operations send DFPlayer UART commands, including both global-index and named MP3-folder playback.
+
+## AT24C extension
+
+The `AT24C_*` functions access external 16-bit-address EEPROMs through the MSSP I²C master.

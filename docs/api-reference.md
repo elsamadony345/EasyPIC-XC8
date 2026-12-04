@@ -544,3 +544,19 @@ for module boot, sends volume (0–30), and allows 100 ms for settling.
 
 Define `DF_QSIZE` as 16, 32 or 64 bytes (default 64). All queue operations
 use a single foreground producer/consumer context. The driver only transmits.
+
+## AT24C external EEPROM
+
+Set `AT24C_KBIT` to 32, 64, 128, 256 (default) or 512 to match the chip,
+and `AT24C_ADDRESS` to its 7-bit address (0x50–0x57, default 0x50).
+`AT24C_Init()` starts hardware I²C at 100 kHz. `AT24C_Ready()` polls for an
+ACK, releases the bus, and returns 1 on success or 0 on failure.
+
+`AT24C_Write(address, src, length)` and `AT24C_Read(address, dst, length)`
+transfer a byte span starting at the 16-bit word address. Both return 1
+on success. A zero-length request at a valid offset succeeds without I/O.
+An invalid span, missing chip, NACK or bus error returns 0. A failed
+write can have programmed a prefix, and a failed read can have delivered
+a prefix to the caller. Writes split on physical page boundaries and
+ACK-poll through completion of the final page. Reads use a repeated
+START and NACK the last byte. The driver allocates no page buffer.

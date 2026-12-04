@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added page-aware reads and writes for the 24C32–24C512 I²C EEPROM family.
+
 * Added the DFPlayer Mini transmit queue and numbered MP3-folder playback (command 0x12).
 
 * Added a Timer1 servo scheduler with two configurable outputs and a zero-call ISR.
