@@ -594,6 +594,14 @@ def sc_spi_active(hexf):
     return bool(spi and uart and spi[-1][1]==uart[-1][1]==0xa5), "0xA5 from the SSP and selected UART sink"
 
 
+def sc_builtins(hexf):
+    events, _=run_gpsim(hexf,85000,["portb","txreg"])
+    edges=changes([(c,v&1) for c,v in series(events,"portb")])
+    highs=[edges[i+1][0]-e[0] for i,e in enumerate(edges[:-1]) if e[1]]
+    out=series(events,"txreg")
+    return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -775,6 +783,7 @@ SCENARIOS = {
     "memory_manager": sc_memory_manager,
     "printout": sc_printout,
     "spi_active": sc_spi_active,
+    "builtins": sc_builtins,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

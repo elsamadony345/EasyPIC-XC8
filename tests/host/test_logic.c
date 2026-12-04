@@ -535,6 +535,12 @@ int main(void) {
     SPI_Set_Active(alternate_read,alternate_write);
     SPI_Write(SPI_Read(0xa0)); CHECK(active_byte==5,"SPI active handlers");
     SPI_Set_Active(0,0); CHECK(ep_spi_route.read==SPI1_Read && ep_spi_route.write==SPI1_Write,"restore hardware routing");
+#elif defined(EP_TEST_BUILTINS_ONLY)
+    uint32_t value=0x12345678;
+    CHECK(Lo(value)==0x78 && Hi(value)==0x56 && Higher(value)==0x34 && Highest(value)==0x12,"PIC little-endian byte order");
+    Hi(value)=0xbb; Highest(value)=0xcc;
+    CHECK(LoWord(value)==0xbb78 && HiWord(value)==0xcc34 && swap(0xa3)==0x3a,"writable byte views and nibble swap");
+    CHECK(Clock_kHz()==20000 && Clock_MHz()==20 && Get_Fosc_kHz()==20000,"fixed oscillator frequency");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

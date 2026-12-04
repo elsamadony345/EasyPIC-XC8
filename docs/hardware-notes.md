@@ -528,3 +528,11 @@ The example uses 1231/1171 words and 63/63 RAM bytes at -O0/-O2.
 1 internal call for `read_active`.
 
 2 internal calls for `write_active`.
+
+### PIC built-in routines
+
+Wire RB0 to an oscilloscope and RC6 to a 9600 8N1 serial receiver with common ground. At 20 MHz the example produces a nominal four-millisecond pulse and sends byte 0x87. gpsim measured 20117/20095 instruction cycles at -O0/-O2. The routines use no hardware timer.
+
+The example uses 1591/1504 words and 101/101 RAM bytes at -O0/-O2.
+
+0 internal calls for `_nibbles`.

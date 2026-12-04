@@ -221,6 +221,10 @@ Partial. An integer-only counterpart of the PIC18 PrintOut is available on this 
 
 Done for the seven SPI calls on the single MSSP. Users can pass the SPI1_Read/SPI1_Write pair or their own compatible handlers to SPI_Set_Active.
 
+## PIC built-in routines
+
+Done for byte and word access, nibble swap, fixed-clock reporting, constant delays and variable delays. The 877A oscillator frequency comes from the application configuration.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

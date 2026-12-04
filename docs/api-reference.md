@@ -311,6 +311,10 @@ Pass a void callback taking one char, followed by the format and arguments. Prin
 
 SPI_Read and SPI_Write use SPI1 by default. SPI_Set_Active(read,write) takes a byte exchange and a byte write function. A null pair restores the hardware handlers. Numbered SPI1 calls continue to use the physical MSSP.
 
+## PIC built-in routines
+
+Lo, Hi, Higher and Highest select writable bytes from objects of sufficient size. LoWord and HiWord read the two 16-bit halves of a 32-bit value. Swap/swap exchanges nibbles. Clock_kHz, Clock_MHz and Get_Fosc_kHz round the configured oscillator. VDelay_Advanced_ms(time_ms,current_kHz) scales a blocking delay to the supplied clock; loop overhead adds to the nominal time.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

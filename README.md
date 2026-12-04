@@ -69,6 +69,7 @@ void main(void) {
 | Memory manager | Added a bounded, coalescing PIC memory allocator | XC8, host and gpsim |
 | PrintOut | Added streaming integer PrintOut with a character callback | XC8, host and gpsim |
 | Active SPI port | Completed active-port selection and the unnumbered SPI operations | XC8, host and gpsim |
+| PIC built-in routines | Mapped the remaining byte, clock and variable-delay PIC built-ins | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
