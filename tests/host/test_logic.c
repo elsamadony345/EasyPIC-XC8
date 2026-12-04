@@ -8,6 +8,7 @@
 #define SOFT_UART_RX_Direction TRISD6_bit
 static void ep_test_delay_us(void);
 #define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "EasyPIC.h"
@@ -109,6 +110,11 @@ int main(void) {
               !strcmp(out, "-2147483648,4294967295"), "long limits: %s", out);
         CHECK(sprinti(out, "%cX", 0) == 2 && !out[0] && out[1] == 'X' && !out[2], "NUL character");
         CHECK(sprinti(out, "%3q%") == 4 && !strcmp(out, "%3q%"), "literal unsupported format");
+    }
+
+    {
+        volatile double input = 9.0;
+        CHECK(sqrt(input) == 3.0 && ceil(-input / 2) == -4.0, "math mappings");
     }
 
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */

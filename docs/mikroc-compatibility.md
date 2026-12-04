@@ -84,6 +84,42 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 |---|---|---|
 | Setjmp / `setjmp`, Longjmp / `longjmp` | No target implementation. Including `<setjmp.h>` produces “Processor type not supported, or not defined.” The eight-level hardware return stack has no software-readable or writable stack pointer. | Not possible with the supported XC8 calling convention. |
 
+## XC8 floating-point math on PIC16F877A
+
+Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
+calls a single routine with volatile input and stores its result. Counts include
+startup, arguments, output and compiler helpers. The internal depth excludes
+the call from main. A dash means the linker could not place the program in
+8,192 words. Reproduce with `python3 -I tests/feasibility/math_check.py`.
+
+| Routine | Words -O0 / -O2 | RAM bytes -O0 / -O2 | Internal calls -O0 / -O2 | Coverage |
+|---|---:|---:|---:|---|
+| `acos` | 4681 / 3886 | 178 / 178 | 3 / 3 | Partial. Fits at -O2 only. |
+| `asin` | 3882 / 3358 | 136 / 136 | 3 / 3 | Done |
+| `atan` | 4022 / 3286 | 150 / 150 | 2 / 2 | Done |
+| `atan2` | 5310 / 4337 | 204 / 204 | 3 / 3 | Partial. Exceeds budget at both levels. |
+| `ceil` | 305 / 272 | 34 / 34 | 0 / 0 | Done |
+| `cos` | 5095 / 4010 | 166 / 166 | 3 / 3 | Partial. Fits at -O2 only. |
+| `cosh` | — / 7553 | — / 274 | — / 5 | Partial. Link fails at -O0. Exceeds budget at -O2. |
+| `exp` | 4148 / 3460 | 160 / 160 | 3 / 3 | Partial. Fits at -O2 only. |
+| `fabs` | 83 / 76 | 22 / 22 | 0 / 0 | Done |
+| `floor` | 305 / 272 | 34 / 34 | 0 / 0 | Done |
+| `frexp` | 1250 / 1096 | 66 / 66 | 2 / 2 | Done |
+| `ldexp` | 1249 / 1103 | 67 / 67 | 2 / 2 | Done |
+| `log` | 4015 / 3236 | 167 / 167 | 2 / 2 | Done |
+| `log10` | 4515 / 3614 | 187 / 187 | 2 / 2 | Partial. Exceeds budget at both levels. |
+| `modf` | 991 / 871 | 67 / 67 | 2 / 2 | Done |
+| `pow` | — / — | — / — | — / — | Not possible with this XC8 implementation. Both links fail. |
+| `sin` | 4902 / 3938 | 163 / 163 | 3 / 3 | Partial. Fits at -O2 only. |
+| `sinh` | — / 7792 | — / 306 | — / 5 | Partial. Link fails at -O0. Exceeds budget at -O2. |
+| `sqrt` | 761 / 710 | 53 / 53 | 0 / 0 | Done |
+| `tan` | 5121 / 4033 | 160 / 160 | 3 / 3 | Partial. Fits at -O2 only. |
+| `tanh` | 7278 / 6223 | 218 / 218 | 3 / 3 | Partial. Exceeds budget at both levels. |
+
+`modf` needs a `float *` integer-part destination in the XC8 v4.00 target header.
+
+The approved standalone example ceiling is 4,096 words and 184 RAM bytes.
+
 ## 7.x public API inventory
 
 The following checklist freezes the public routine names used for this release.

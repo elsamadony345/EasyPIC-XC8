@@ -187,6 +187,11 @@ def uart_peer():
                        "U1.rxbaud = 9600", "U1.txbaud = 9600"])
 
 
+def sc_math(hexf):
+    events, _ = run_gpsim(hexf, 200000, ["portb"])
+    return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
+
+
 def sc_sprint(hexf):
     ev, _ = run_gpsim(hexf, 550000, ["txreg"])
     text = bytes(v for _, v in series(ev, "txreg"))
@@ -335,6 +340,7 @@ SCENARIOS = {
     "adc": sc_adc_threshold,
     "uart": sc_uart_text,
     "conversions": sc_conversions,
+    "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
     "button": sc_button_bounce,

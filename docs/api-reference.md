@@ -79,6 +79,13 @@ value to seven significant decimal digits and strips trailing fractional zeros.
 Exponents below −4 or above 6 use scientific notation. Return codes are 0 for
 finite values, 1 for positive infinity, 2 for negative infinity and 3 for NaN.
 
+## ANSI C Math
+
+Include `<math.h>` for the XC8 implementation of the standard functions. The
+target header dispatches operations to binary32 routines. With XC8 v4.00,
+pass a `float *` as the second argument to `modf`. The compatibility table
+lists the linked cost for each routine and optimization level.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

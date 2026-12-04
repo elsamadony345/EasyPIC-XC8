@@ -198,3 +198,12 @@ The `conversions` example uses 1892/1697 program words and 135/135 RAM bytes at 
 The `sprint` example uses 1327/1165 program words and 116/116 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 1300/1145 words and 111/111 bytes.
 
 - 1 internal calls — `ep_sprint`.
+
+### XC8 floating-point math
+
+For the `math` example, connect RB1 through a 1 kΩ resistor and an LED to ground.
+The LED lights when the square root of the volatile input 9 equals 3. The
+example uses 894/832 program words at -O0/-O2 and 64 bytes of RAM at both.
+`sqrt` has zero internal calls in the single-function fixture. The example also
+links the floating-point equality helper. See the [per-function measurements](mikroc-compatibility.md#xc8-floating-point-math-on-pic16f877a)
+for the other 20 routines. The library uses no timers for these calculations.
