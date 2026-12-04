@@ -358,3 +358,20 @@ sets GPA0 as output and lights the LED. gpsim checked the SPI bytes sent to
 IODIRA and OLATA. The example uses 681/629 words and 41 RAM bytes. Init and
 Init_Advanced have depth two, AB operations depth one, and single-register
 operations depth zero. The expander uses the MSSP in SPI mode and no timer.
+
+### KS0108 graphic LCD
+
+Connect D0–D7 to RD0–RD7. Connect CS1, CS2, RS, RW, EN and active-low RESET
+to RB0–RB5 in order. This wiring expects active-high chip selects. Set the
+contrast voltage to suit the panel. The example clears the display and draws
+`Hi` at x=60 on page 2, across the controller boundary. gpsim decoded the
+write bus, and the host model checked dummy reads and pixel updates.
+The example uses 1766/1683 words and 74 RAM bytes. It uses no hardware timer.
+
+| Maximum internal calls | Operations |
+|---:|---|
+| 0 | Set_Side, Set_Font, Set_Ext_Buffer |
+| 1 | Set_X, Set_Page, Read_Data, Write_Data, Fill, Dot, Write_Char, Write_Text, Image |
+| 2 | Init, Line, H_Line, V_Line, Rectangle, Box, rounded rectangles, circles, PartialImage, Ext_Image, Ext_PartialImage |
+
+An application-supplied external reader must also fit its caller's remaining stack.

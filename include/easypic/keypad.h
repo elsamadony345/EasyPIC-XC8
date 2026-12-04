@@ -5,36 +5,18 @@
 #ifndef KEYPAD_PORT
 #define KEYPAD_PORT PORTD
 #endif
-#define EP_KP_JOIN_(a, b) a##b
-#define EP_KP_JOIN(a, b) EP_KP_JOIN_(a, b)
-#define EP_KP_ID_PORTB 1
-#define EP_KP_ID_PORTC 2
-#define EP_KP_ID_PORTD 3
-#define EP_KP_ID_EP_PORTB 1
-#define EP_KP_ID_EP_PORTC 2
-#define EP_KP_ID_EP_PORTD 3
-#define EP_KP_ID EP_KP_JOIN(EP_KP_ID_, KEYPAD_PORT)
-#if EP_KP_ID == 1
-#define EP_KP_BANK B
-#elif EP_KP_ID == 2
-#define EP_KP_BANK C
-#elif EP_KP_ID == 3
-#define EP_KP_BANK D
-#else
+#include "detail/parallel8.h"
+#if !EP_PAR_ID(KEYPAD_PORT)
 #error "EasyPIC keypad: KEYPAD_PORT must be PORTB, PORTC or PORTD"
 #endif
-#define EP_KP_PORT EP_KP_JOIN(EP_PORT, EP_KP_BANK)
-#define EP_KP_TRIS EP_KP_JOIN(EP_TRIS, EP_KP_BANK)
-#define EP_KP_PINS_(bank) EP_CLAIM(pin_R##bank##0, ep_keypad); EP_CLAIM(pin_R##bank##1, ep_keypad); \
-    EP_CLAIM(pin_R##bank##2, ep_keypad); EP_CLAIM(pin_R##bank##3, ep_keypad); \
-    EP_CLAIM(pin_R##bank##4, ep_keypad); EP_CLAIM(pin_R##bank##5, ep_keypad); \
-    EP_CLAIM(pin_R##bank##6, ep_keypad); EP_CLAIM(pin_R##bank##7, ep_keypad)
-#define EP_KP_PINS(bank) EP_KP_PINS_(bank)
+#define EP_KP_PORT EP_PAR_DATA(KEYPAD_PORT)
+#define EP_KP_TRIS EP_PAR_TRIS(KEYPAD_PORT)
+#define EP_KP_PINS EP_PAR_PINS(EP_PAR_BANK(KEYPAD_PORT),ep_keypad)
 
 /* XC8 internal call depth 0. Rows are driven low individually via TRIS.
  * External pull-ups hold the columns high. Idle rows are high impedance. */
 static void Keypad_Init(void) {
-#if EP_KP_ID == 3
+#if EP_PAR_ID(KEYPAD_PORT) == 3
     EP_TRISE.F4 = 0; /* parallel slave port off */
 #endif
     EP_KP_TRIS.value = 0xffu;
@@ -73,7 +55,7 @@ static unsigned char Keypad_Key_Click(void) {
     return key;
 }
 
-#define Keypad_Init() EP_CHECKED((Keypad_Init)(), EP_KP_PINS(EP_KP_BANK))
-#define Keypad_Key_Press() EP_CHECKED((Keypad_Key_Press)(), EP_KP_PINS(EP_KP_BANK))
-#define Keypad_Key_Click() EP_CHECKED((Keypad_Key_Click)(), EP_KP_PINS(EP_KP_BANK))
+#define Keypad_Init() EP_CHECKED((Keypad_Init)(), EP_KP_PINS)
+#define Keypad_Key_Press() EP_CHECKED((Keypad_Key_Press)(), EP_KP_PINS)
+#define Keypad_Key_Click() EP_CHECKED((Keypad_Key_Click)(), EP_KP_PINS)
 #endif

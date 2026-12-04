@@ -56,6 +56,7 @@ void main(void) {
 | RS-485 | Added addressed half-duplex RS-485 master and slave messaging | XC8, host and gpsim |
 | Program flash | Added guarded four-word program flash writes with linker-reserved storage | XC8, host and gpsim |
 | MCP23S17 port expander | Added MCP23S17 register and paired-port operations | XC8, host and gpsim |
+| KS0108 graphic LCD | Added a framebuffer-free KS0108 graphic LCD driver | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

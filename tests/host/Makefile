@@ -1,13 +1,13 @@
 # Host-side unit tests (gcc). The PIC itself is tested with XC8 + gpsim (see docs/testing.md).
 CFLAGS = -std=c11 -Wall -Wextra -Wno-unknown-pragmas -Wno-unused-function -I mock -I ../../include
-MODULES = EXPANDER FLASH RS485 PS2 MANCHESTER ONEWIRE SOFT_SPI SOFT_I2C
+MODULES = GLCD EXPANDER FLASH RS485 PS2 MANCHESTER ONEWIRE SOFT_SPI SOFT_I2C
 MODULE_TESTS = $(addprefix ../../build/host/test_logic_,$(MODULES))
 test: $(MODULE_TESTS) test_logic test_logic_i2c test_logic_keypad
 	@set -e; for binary in $(MODULE_TESTS); do "$$binary"; done
 	./test_logic_keypad
 	./test_logic_i2c
 	./test_logic
-HOST_SOURCES = test_logic.c mock_defs.c mock/xc.h $(wildcard ../../include/*.h ../../include/*/*.h)
+HOST_SOURCES = test_logic.c mock_defs.c mock/xc.h $(wildcard ../../include/*.h ../../include/*/*.h ../../include/easypic/detail/*)
 test_logic: $(HOST_SOURCES)
 	$(CC) $(CFLAGS) -o $@ test_logic.c mock_defs.c -lm
 test_logic_i2c: $(HOST_SOURCES)

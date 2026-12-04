@@ -222,6 +222,25 @@ word the high byte belongs to port A. The aliases `Expander_Set_Direction_PortA`
 `Expander_Set_Direction_PortB` and `Expander_Set_Direction_PortAB` are also available. A direction bit of 1 selects input.
 Select `SPExpanderCS` and `SPExpanderRST` with both `_Direction` macros.
 
+## KS0108 graphic LCD
+
+Use `Glcd_Init()` with a 128×64 dual-controller panel. The default data bus
+is PORTD, controls CS1/CS2/RS/RW/EN/RST are RB0–RB5, active-high chip selects.
+Set `GLCD_DataPort` to an 8-bit port. To remap controls, define all six control
+signals and their `_Direction` pins. `Glcd_Set_Side(x)` selects the half
+containing x. Set_X uses a column within that half and Set_Page selects 0–7.
+Read_Data and Write_Data advance the logical column. Fill repeats a byte.
+Dot, Line, H_Line, V_Line, Rectangle, Box, rounded rectangles, Circle and
+Circle_Fill take pixel coordinates and a color (0 clear, 1 set, 2 invert).
+Write_Char and Write_Text take (character or string, x, page, color).
+The default printable ASCII font is 5×7. Set_Font selects a fixed-cell table
+with width, height and first character code. Each glyph stores successive
+eight-row pages, each with one byte per column, top pixel in bit zero.
+Image loads 1024 bytes in page-major order. PartialImage draws the upper-left
+portion of a source image at a pixel-aligned screen position. Set_Ext_Buffer
+registers a reader for Ext_Image and Ext_PartialImage. The reader may return
+a short chunk. A null or empty result stops the draw.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

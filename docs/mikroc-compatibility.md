@@ -163,6 +163,12 @@ Byte reads and size-suffixed PIC18 routines use a different addressing model.
 Done for the 16 MCP23S17 PIC calls listed in the inventory. Pair operations
 use two CS assertions because initialization selects byte mode.
 
+## KS0108 graphic LCD
+
+Partial. The parallel controller, RAM access, drawing primitives, fixed-cell
+font, text, in-memory images and external bitmap readers are supported.
+The Visual GLCD advanced-font container is outside the fixed-cell font implementation.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

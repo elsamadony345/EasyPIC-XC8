@@ -69,6 +69,14 @@ static unsigned char ep_test_exp_spi(unsigned char byte) {
     return byte;
 }
 #endif
+#ifdef EP_TEST_GLCD_ONLY
+static char *ks_resource(unsigned long offset, unsigned int wanted, unsigned int *actual) {
+    static char image[] = {1,2};
+    *actual = (offset < 2 && wanted) ? 1u : 0u;
+    return *actual ? &image[offset] : 0;
+}
+static unsigned char ks_ram[2][8][64], ks_x[2], ks_page[2], ks_latch[2], ks_high;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -114,6 +122,21 @@ static void ep_test_delay_us(void) {
             MANRXPIN = (half & 1u) ? bit : !bit;
         }
     }
+#endif
+#ifdef EP_TEST_GLCD_ONLY
+    if (GLCD_EN && !ks_high) {
+        for (unsigned s=0; s<2; ++s) if (s ? GLCD_CS2 : GLCD_CS1) {
+            unsigned char d=EP_PORTD.value;
+            if (GLCD_RS) {
+                if (GLCD_RW) {
+                    EP_PORTD.value=ks_latch[s]; ks_latch[s]=ks_ram[s][ks_page[s]][ks_x[s]];
+                } else ks_ram[s][ks_page[s]][ks_x[s]]=d;
+                ks_x[s]=(ks_x[s]+1u)&63u;
+            } else if ((d & 0xf8u)==0xb8u) ks_page[s]=d&7u;
+            else if ((d & 0xc0u)==0x40u) ks_x[s]=d&63u;
+        }
+    }
+    ks_high = GLCD_EN;
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -252,6 +275,26 @@ int main(void) {
     CHECK((exp_op & 0xfe) == 0x46 && !exp_bad_cs, "hardware address and active chip select");
     Expander_Init_Advanced(&EP_PORTB,1,0);
     CHECK(exp_regs[10] == 0x20, "hardware addressing disabled");
+#elif defined(EP_TEST_GLCD_ONLY)
+    Glcd_Init(); Glcd_Fill(0x80);
+    CHECK(ks_ram[0][0][0]==0x80 && ks_ram[1][7][63]==0x80, "full KS0108 fill");
+    Glcd_Fill(0); Glcd_Line(61,3,66,3,1);
+    CHECK(ks_ram[0][0][61]==8 && ks_ram[1][0][2]==8, "line across controller boundary");
+    Glcd_Dot(63,4,1); Glcd_Dot(63,3,2);
+    CHECK(ks_ram[0][0][63]==16,"read-modify-write and XOR");
+    Glcd_Set_Side(64); Glcd_Set_Page(5); Glcd_Set_X(3); Glcd_Write_Data(0xc1);
+    Glcd_Set_X(3); CHECK(Glcd_Read_Data()==0xc1 && Glcd_Read_Data()==0,"dummy and auto-increment");
+    Glcd_Rectangle_Round_Edges_Fill(9,9,19,19,4,1);
+    CHECK((ks_ram[0][1][14]&2) && !(ks_ram[0][1][9]&2), "rounded box corner and top");
+    Glcd_Circle(32,32,6,2); Glcd_Circle(32,32,6,2);
+    CHECK(!ks_ram[0][3][32] && !ks_ram[0][4][38],"XOR circle reversibility");
+    static const unsigned char icon[2]={1,2};
+    Glcd_PartialImage(126,61,2,2,2,2,icon);
+    CHECK(ks_ram[1][7][62]==32 && ks_ram[1][7][63]==64,"unaligned page crop");
+    Glcd_Set_Ext_Buffer(ks_resource); Glcd_Ext_PartialImage(10,40,2,2,2,2,0);
+    CHECK(ks_ram[0][5][10]==1 && ks_ram[0][5][11]==2, "short external bitmap chunks");
+    Glcd_Write_Text("Hi",60,2,1);
+    CHECK(ks_ram[0][2][60]==127 && ks_ram[1][2][0]==127,"font across banks");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

@@ -387,6 +387,29 @@ def sc_expander(hexf):
     return bool(ok), f"MCP23S17 direction and output transactions {data[-6:]}"
 
 
+def sc_glcd(hexf):
+    events, _ = run_gpsim(hexf, 1500000, ["portb","portd"])
+    ram = [bytearray(1024),bytearray(1024)]
+    page, x, enabled = [0,0], [0,0], [False,False]
+    ctrl = data = 0
+    for _, reg, value in events:
+        if reg == "portd":
+            data = value
+        else:
+            if ctrl & 16 and not value & 16 and not ctrl & 8:
+                for side in range(2):
+                    if not ctrl & (1 << side): continue
+                    if ctrl & 4:
+                        ram[side][page[side]*64 + x[side]] = data
+                        x[side] = (x[side]+1) & 63
+                    elif data & 0xf8 == 0xb8: page[side] = data & 7
+                    elif data & 0xc0 == 0x40: x[side] = data & 63
+                    elif data == 0x3f: enabled[side] = True
+            ctrl = value
+    row = ram[0][128:192]+ram[1][128:192]
+    return all(enabled) and row[60:65]==bytes([127,8,8,8,127]) and any(row[66:71]), "page 2 displays Hi across the two KS0108 chips"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -555,6 +578,7 @@ SCENARIOS = {
     "rs485": sc_rs485,
     "flash": sc_flash,
     "expander": sc_expander,
+    "glcd": sc_glcd,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
