@@ -327,6 +327,9 @@ the 16-bit formats and a long/unsigned long for the 32-bit formats.
 
 ## LCD (mikroC Lcd library)
 
+Direct and SPI character displays allow 2 ms for Clear Display and for either
+encoding of Return Home (0x02 or 0x03).
+
 LCD output and positioning use at most three internal calls on XC8.
 
 | Function | Notes |

@@ -73,6 +73,9 @@
 #define _LCD_SHIFT_LEFT         0x18
 #define _LCD_SHIFT_RIGHT        0x1C
 
+/* HD44780 Return Home ignores DB0. Both 0x02 and 0x03 need the long delay. */
+#define EP_LCD_LONG_COMMAND(cmd) ((cmd) == _LCD_CLEAR || ((cmd) & 0xFEu) == _LCD_RETURN_HOME)
+
 /* The LCD byte and initialization sequences share this inlined bus cycle. */
 #define EP_LCD_NIBBLE(value) do { \
     unsigned char ep_nibble = (unsigned char)(value); \
@@ -93,7 +96,7 @@ static void ep_lcd_byte(unsigned char rs, unsigned char b) {
 /* XC8 internal call depth: 1. */
 static void Lcd_Cmd(unsigned char out_char) {
     ep_lcd_byte(0, out_char);
-    if (out_char == _LCD_CLEAR || out_char == _LCD_RETURN_HOME) Delay_ms(2);
+    if (EP_LCD_LONG_COMMAND(out_char)) Delay_ms(2);
     else Delay_us(50);
 }
 

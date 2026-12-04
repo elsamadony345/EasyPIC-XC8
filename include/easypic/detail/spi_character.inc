@@ -3,7 +3,7 @@
 static EP_STATE_OWNER void EP_CHAR(send)(unsigned char rs, unsigned char data) {
     EP_CHAR_RESERVE();
     EP_CHAR_BYTE(rs, data);
-    if (!rs && (data == _LCD_CLEAR || data == _LCD_RETURN_HOME)) Delay_ms(2);
+    if (!rs && EP_LCD_LONG_COMMAND(data)) Delay_ms(2);
     else Delay_us(50);
 }
 

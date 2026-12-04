@@ -452,6 +452,9 @@ int main(void) {
           exp_bytes[14] == 0x28 && exp_bytes[23] == 0x4c && exp_bytes[32] == 0x1c,
           "4-bit cursor address and character nibbles");
     CHECK(exp_regs[1] == 3 && exp_regs[0x15] == 0x14, "4-bit directions and idle enable");
+    mock_cycles = 0;
+    SPI_Lcd_Cmd(0x03);
+    CHECK(mock_cycles >= 10000u, "SPI display waits for Return Home with DB0 set");
 #elif defined(EP_TEST_SPI_LCD8_ONLY)
     SPI_Lcd8_Config(3);
     CHECK(ep_spi_lcd8_address == 3 && !exp_bad_cs, "SPI display chip select and address");
@@ -460,6 +463,9 @@ int main(void) {
     CHECK(exp_count == 24 && exp_bytes[0] == 0x46 && exp_bytes[5] == 0xc2 &&
           exp_bytes[17] == 'A' && exp_bytes[20] == 0x14, "8-bit cursor address, data and enable");
     CHECK(exp_regs[0] == 0xeb && exp_regs[1] == 0, "8-bit output directions");
+    mock_cycles = 0;
+    SPI_Lcd8_Cmd(0x03);
+    CHECK(mock_cycles >= 10000u, "SPI display waits for Return Home with DB0 set");
 #elif defined(EP_TEST_SPI_GLCD_ONLY)
     SPI_Glcd_Init(3);
     CHECK(exp_regs[0] == 0xc0 && exp_regs[0x14] == 0x21, "KS0108 outputs and reset");
@@ -570,6 +576,9 @@ int main(void) {
     CHECK(LCD_D4 && !LCD_D5 && LCD_D6 && !LCD_D7 && !LCD_EN && LCD_RS,
           "LCD data transfer latches low nibble 5");
     CHECK(mock_cycles == 270u, "LCD byte sends two 2 us pulses and waits 50 us");
+    mock_cycles = 0;
+    Lcd_Cmd(0x03);
+    CHECK(mock_cycles >= 10000u, "Return Home with DB0 set waits two milliseconds");
     STR(WordToStrWithZeros, 437, "00437", 6);
     STR(IntToStrWithZeros, -3276, "-03276", 7);
     STR(LongToStrWithZeros, -1L, "-0000000001", 12);

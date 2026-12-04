@@ -158,7 +158,9 @@ internal paths are ADC_Get_Sample 0, ADC_Init_Advanced 0, ADC_Init 1 and ADC_Rea
 
 ### HD44780 character LCD
 
-The `lcd_hello` example uses 840/766 program words and 39/39 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 813/746 words and 34/34 bytes.
+In the A9 build, the complete `lcd_hello` example uses 1779/1689 words and 89/89 RAM bytes at -O0/-O2. With the default pins, gpsim decodes “Hello EasyPIC” and the counter, including a raw 0x03 Return Home followed by data. Both builds have zero modeled busy-time violations.
+
+At the earlier LCD implementation commit, the `lcd_hello` example used 840/766 program words and 39/39 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 813/746 words and 34/34 bytes.
 
 - 1 internal calls — `Lcd_Chr_Cp`, `Lcd_Cmd`.
 - 2 internal calls — `Lcd_Custom_Char`, `Lcd_Init`, `Lcd_Out_Cp`.

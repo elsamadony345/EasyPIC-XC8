@@ -72,7 +72,7 @@ void main(void) {
 | PIC built-in routines | Mapped the remaining byte, clock and variable-delay PIC built-ins | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
-| LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
+| LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | HD44780 timing and both rows checked in gpsim |
 | UART | `UART1_Init`, `UART1_Read_Text`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
 | ADC | `ADC_Init`, `ADC_Get_Sample`, `ADC_Read`, `ADC_Init_Advanced` | XC8 + gpsim analog stimulus |
 | PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | Dual-channel 5 kHz register settings checked in gpsim |

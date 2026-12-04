@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Applied the HD44780 Return Home execution time to both instruction encodings on parallel and SPI displays.
+
 * Restored the upper PWM frequency range and preserved fractional duty across stop/start.
 
 * Checked I²C transfer completion at the ninth clock and prevented bus strobes after timeouts. Added EEPROM and I²C board examples.

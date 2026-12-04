@@ -27,7 +27,8 @@ void main(void) {
     Lcd_Init();
     Lcd_Cmd(_LCD_CLEAR);
     Lcd_Cmd(_LCD_CURSOR_OFF);
-    Lcd_Out(1, 1, "Hello EasyPIC");
+    Lcd_Cmd(0x03);  /* Alternate HD44780 Return Home encoding, cursor at row 1. */
+    Lcd_Out_Cp("Hello EasyPIC");
     Lcd_Out(2, 1, "Count:");
 
     while (1) {

@@ -51,7 +51,7 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | `Ltrim` `Dec2Bcd` `Bcd2Dec` | same | Exact | Host-tested |
 | `sprintf`, `sprinti`, `sprintl` | Integer formats, width and zero-padding | Partial | Host and simulated XC8 output |
 | Conversions — decimal, zero padding, hex, trimming, 8/16-bit BCD, `FloatToStr` | All catalog routines; decimal parser aliases included | Done | Host and XC8; sample output simulated |
-| `Lcd_Init` `Lcd_Out` `Lcd_Out_Cp` `Lcd_Chr` `Lcd_Chr_Cp` `Lcd_Cmd` + `_LCD_*` | same | Exact | Verified (HD44780 model) |
+| `Lcd_Init` `Lcd_Out` `Lcd_Out_Cp` `Lcd_Chr` `Lcd_Chr_Cp` `Lcd_Cmd` + `_LCD_*` | same | Exact | Verified (HD44780 model, including both Return Home encodings) |
 | LCD pin `sbit` block | `#define` block | Close (Exact via translator) | Verified |
 | `_LCD_THIRD_ROW` = 0x94 (20x4) | `0x80 + LCD_COLUMNS` (16 by default -> 0x90) | Close: set `#define LCD_COLUMNS 20` for 20x4 | Built |
 | default cursor after `Lcd_Init` | off | Close (mikroC examples call `_LCD_CURSOR_OFF` anyway) | Verified |
