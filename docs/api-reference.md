@@ -98,6 +98,14 @@ Include `<string.h>` for byte strings and memory operations. Destination
 buffers must be writable. Use `memmove` when the source and destination
 overlap. `strtok` modifies its input and retains parser state between calls.
 
+## Standard utilities
+
+Include `<stdlib.h>` for XC8 numeric conversions, division and pseudo-random
+numbers. EasyPIC adds `min(int, int)`, `max(int, int)` and `xtoi(s)`. The latter
+returns an unsigned 16-bit value and accepts leading ASCII whitespace, an
+optional sign, and hexadecimal digits. It stops at the first other character.
+Each argument is evaluated once.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

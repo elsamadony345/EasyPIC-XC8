@@ -228,3 +228,16 @@ The `string` example prints `blue` at 9600 8N1. It uses 200/167 words at
 | 0 | memchr, memcmp, memcpy, memmove, memset, strcat, strchr, strcmp, strcpy, strlen, strncat, strncmp, strncpy |
 | 1 | strcspn, strpbrk, strrchr, strspn, strstr |
 | 2 | strtok |
+
+### Standard integer and conversion utilities
+
+Connect RC6 to the RX of a 5 V compatible serial adapter and join grounds. The
+`stdlib` example sends `511` at 9600 8N1 after parsing the hexadecimal text
+`1ff`. It uses 636/530 words at -O0/-O2 and 29 RAM bytes at both.
+The utilities themselves use no timer or I/O.
+
+| Internal calls at both levels | Routines |
+|---:|---|
+| 0 | abs, labs, max, min, srand, xtoi |
+| 1 | atoi, atol, div, ldiv, rand, uldiv |
+| 2 | atof (XC8 strtof) |

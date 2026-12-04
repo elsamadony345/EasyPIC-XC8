@@ -130,6 +130,13 @@ int main(void) {
         CHECK(!strcmp(overlap, "aabc") && strcspn(overlap, "bc") == 2, "string mappings");
     }
 
+    {
+        int a = -3;
+        CHECK(max(a++, -4) == -3 && a == -2 && min(a, 75) == -2, "min/max evaluate once");
+        CHECK(xtoi(" \t-1Ac!") == 0xfe54u && xtoi("+FFFF") == 65535u
+              && xtoi("10000") == 0 && xtoi("xyz") == 0, "16-bit signed hex prefixes");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

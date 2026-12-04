@@ -99,6 +99,13 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 | `memchr`, `memcmp`, `memcpy`, `memmove`, `memset` | Same names in `<string.h>` | Done |
 | `strcat`, `strchr`, `strcmp`, `strcpy`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strspn`, `strstr`, `strcspn`, `strpbrk`, `strrchr`, `strtok` | Same names in `<string.h>` | Done |
 
+## Standard utilities
+
+| mikroC PIC routine | XC8 equivalent | Coverage |
+|---|---|---|
+| `abs`, `atof`, `atoi`, `atol`, `labs`, `div`, `ldiv`, `uldiv`, `rand`, `srand` | Same names in XC8 `<stdlib.h>` (`atof` maps to `strtof`) | Done at the API level. The random sequence is implementation-specific. |
+| `min`, `max`, `xtoi` | EasyPIC functions | Done |
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
