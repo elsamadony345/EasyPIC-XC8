@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Restored the upper PWM frequency range and preserved fractional duty across stop/start.
+
 * Checked I²C transfer completion at the ninth clock and prevented bus strobes after timeouts. Added EEPROM and I²C board examples.
 
 * Measured the 21 XC8 floating-point math equivalents individually on PIC16F877A.

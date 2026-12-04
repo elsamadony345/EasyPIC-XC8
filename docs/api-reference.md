@@ -368,10 +368,10 @@ Zero attempts or an empty delimiter produces an empty string immediately.
 
 | Function | Notes |
 |---|---|
-| `PWM1_Init(freq)`, `PWM2_Init(freq)` | constant Hz; shared Timer2 period must agree across active channels |
+| `PWM1_Init(freq)`, `PWM2_Init(freq)` | constant Hz (1221–2500000 at 20 MHz); shared Timer2 period must agree across active channels |
 | `PWM1_Set_Duty(0..255)`, `PWM2_Set_Duty` | 255 = 100 % (except when PR2 = 255) |
 | `PWM1_Start()`, `PWM2_Start()` | RC2 / RC1 output |
-| `PWM1_Stop()`, `PWM2_Stop()` | module off **and pin low** |
+| `PWM1_Stop()`, `PWM2_Stop()` | module off **and pin low**. Restart preserves all ten duty bits |
 
 ## Motor (ext)
 

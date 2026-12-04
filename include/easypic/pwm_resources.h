@@ -28,6 +28,7 @@
     EP_PWM_BIT_CLAIMS(channel, ep_period, 11); \
     EP_PWM_INIT(freq); \
 } while (0)
+/* Each channel initializer makes one leaf call to set Timer2. */
 #define PWM1_Init(freq) EP_PWM_CHANNEL_INIT(1, freq)
 #define PWM2_Init(freq) EP_PWM_CHANNEL_INIT(2, freq)
 #define PWM1_Set_Duty(duty) EP_CHECKED((PWM1_Set_Duty)(duty), EP_PWM_CLAIMS_1)

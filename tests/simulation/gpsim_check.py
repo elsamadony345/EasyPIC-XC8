@@ -678,6 +678,15 @@ def sc_uart(hexf):
                 f"RCSTA={[hex(x) for x in rcsta]} TX={tx!r} (greeting + echo of injected 'Hi!') "
                 f"min byte spacing={min(gaps[1:]) if len(gaps)>1 else 0} cyc = {min(gaps[1:])/bit if len(gaps)>1 else 0:.2f} bit times")
 
+def sc_pwm(hexf):
+    registers = ["pr2", "t2con", "ccpr1l", "ccpr2l", "ccp1con", "ccp2con"]
+    events, _ = run_gpsim(hexf, 15000, registers)
+    final = {reg: [v for _, v in series(events, reg)][-1:] for reg in registers}
+    # 20 MHz / (4 * 4 * 250) = 5 kHz, compares 250 and 750 of 1000 ticks.
+    expected = dict(zip(registers, ([249], [5], [62], [187], [0x2c], [0x2c])))
+    return final == expected, f"5 kHz, RC2 25% and RC1 75%: {final}"
+
+
 def sc_motor_hbridge(hexf):
     ev, _ = run_gpsim(hexf, 40_000_000, ["portd", "trisd", "ccpr1l", "ccp1con", "t2con", "pr2", "trisc"])
     pr2 = [v for _, v in series(ev, "pr2")]
@@ -814,6 +823,7 @@ SCENARIOS = {
     "lcd_hello": sc_lcd_hello,
     "mikroc_style": sc_mikroc_style,
     "uart_echo": sc_uart,
+    "pwm": sc_pwm,
     "motor_hbridge": sc_motor_hbridge,
     "motor_single": sc_motor_single,
     "adc_lcd": sc_adc_lcd,

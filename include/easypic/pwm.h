@@ -7,7 +7,7 @@
  *     PWM1_Stop();            // module off AND pin driven low (safe for motors)
  *
  * Both channels share Timer2, so PWM1 and PWM2 always run at the same frequency:
- * the last PWMx_Init() call wins. Range at 20 MHz: 1221 Hz .. 2.5 MHz (resolution
+ * both initializers must select the same period. Range at 20 MHz: 1221 Hz .. 2.5 MHz (resolution
  * drops at high frequency). Out-of-range frequencies are a compile error.
  * *255 is 100 % unless PR2 = 255 (only for the lowest frequency of each prescaler),
  *  where it is 1023/1024.                                                            */
@@ -17,7 +17,9 @@
 #define EP_PWM_PR2(f, pre)  ((((_XTAL_FREQ) / (4UL * (pre))) + (unsigned long)(f) / 2UL) / (unsigned long)(f) - 1UL)
 #define EP_PWM_PRE(f)       (EP_PWM_PR2(f, 1UL) <= 255UL ? 1UL : (EP_PWM_PR2(f, 4UL) <= 255UL ? 4UL : 16UL))
 #define EP_PWM_CKPS(f)      (EP_PWM_PRE(f) == 1UL ? 0u : (EP_PWM_PRE(f) == 4UL ? 1u : 2u))
-#define EP_PWM_FREQ_OK(f)   ((unsigned long)(f) > 0UL && EP_PWM_PR2(f, 16UL) <= 255UL && EP_PWM_PR2(f, 1UL) >= 1UL)
+/* Timer2 can represent 2..256 counts with prescalers 1, 4 or 16. */
+#define EP_PWM_FREQ_OK(f)   ((unsigned long)(f) >= ((_XTAL_FREQ) + 16383UL) / 16384UL && \
+                             (unsigned long)(f) <= (_XTAL_FREQ) / 8UL)
 
 static unsigned char ep_pwm_pr2 = 255;
 
@@ -53,26 +55,32 @@ static unsigned int ep_pwm_duty10(unsigned char duty) {
                                      | ((ep_compare & 3u) << 4)); \
 } while (0)
 
+/* XC8 internal depth 2. */
 static void PWM1_Set_Duty(unsigned char new_duty) {
     EP_PWM_STORE(1, ep_pwm_duty10(new_duty));
 }
 
+/* XC8 internal depth 2. */
 static void PWM2_Set_Duty(unsigned char new_duty) {
     EP_PWM_STORE(2, ep_pwm_duty10(new_duty));
 }
 
+/* XC8 internal depth 0. */
 static void PWM1_Start(void) {
     EP_TRISC.F2 = 0;
     EP_CCP1CON.value = (unsigned char)((EP_CCP1CON.value & 0x30u) | 0x0Cu);  /* PWM mode */
     EP_T2CON.F2 = 1;                                                         /* TMR2ON */
 }
+/* XC8 internal depth 0. */
 static void PWM2_Start(void) {
     EP_TRISC.F1 = 0;
     EP_CCP2CON.value = (unsigned char)((EP_CCP2CON.value & 0x30u) | 0x0Cu);
     EP_T2CON.F2 = 1;
 }
 
-static void PWM1_Stop(void) { EP_CCP1CON.value = 0; EP_PORTC.F2 = 0; }
-static void PWM2_Stop(void) { EP_CCP2CON.value = 0; EP_PORTC.F1 = 0; }
+/* XC8 internal depth 0. */
+static void PWM1_Stop(void) { EP_CCP1CON.value &= 0x30u; EP_PORTC.F2 = 0; }
+/* XC8 internal depth 0. */
+static void PWM2_Stop(void) { EP_CCP2CON.value &= 0x30u; EP_PORTC.F1 = 0; }
 
 #endif

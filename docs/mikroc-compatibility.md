@@ -63,7 +63,7 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | `ADC_Get_Sample(ch)` | sample an initialized 10-bit ADC | Exact | XC8 + gpsim at 1 V and 4 V |
 | `ADC_Init()`, first `ADC_Read` | EasyPIC selects the conversion clock from `_XTAL_FREQ` (Fosc/32 at 20 MHz). mikroC selects the internal RC oscillator. DS39582 recommends RC for conversions during Sleep above 1 MHz. | Partial timing compatibility | XC8 and gpsim |
 | `ADC_Init_Advanced(...)` | takes PCFG (`_ADC_AN0_ONLY` ...) | Close (mikroC's argument set differs per device) | Verified |
-| `PWM1_Init(5000)` `PWM1_Set_Duty` `PWM1_Start` `PWM1_Stop` (+ PWM2) | same; Stop also drives the pin low | Exact | Verified (PR2/T2CON/CCP registers) |
+| `PWM1_Init(5000)` `PWM1_Set_Duty` `PWM1_Start` `PWM1_Stop` (+ PWM2) | same; Stop also drives the pin low | Exact | Verified on both CCP channels (PR2/T2CON/CCP registers) |
 | DC motor | `Motor_Init`, `Motor1_Forward/Reverse/Brake/Stop/Set`, Motor2 | EasyPIC extension | Verified (H-bridge + single) |
 | `EEPROM_Read` `EEPROM_Write` | same; both wait for a running write, so the 20 ms delay after a write is optional | Exact | Host, XC8 and gpsim |
 | `SPI1_Init` `SPI1_Read` `SPI1_Write` | same; `SPI1_Init()` = mode 0 | Exact | Host-tested |

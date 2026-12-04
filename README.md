@@ -75,7 +75,7 @@ void main(void) {
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
 | UART | `UART1_Init`, `UART1_Read_Text`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
 | ADC | `ADC_Init`, `ADC_Get_Sample`, `ADC_Read`, `ADC_Init_Advanced` | XC8 + gpsim analog stimulus |
-| PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
+| PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | Dual-channel 5 kHz register settings checked in gpsim |
 | DC motor (up to three internal calls) | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
 | mikroC translator | `tools/mikroc2xc8.py` | ✅ verified on `examples/mikroc_style` |
 | EEPROM (internal) | `EEPROM_Read`, `EEPROM_Write` | Host, XC8 and gpsim at -O0/-O2 |

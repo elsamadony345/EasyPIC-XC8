@@ -550,3 +550,14 @@ the LEDs. Both indicators were checked in gpsim at both optimization levels.
 |---|---:|---:|---:|
 | i2c | 1228/1148 | 62/62 | 1 |
 | eeprom | 1034/1005 | 57/57 | 1 |
+
+### Dual-channel PWM
+
+Connect a scope ground to board ground and probe RC2 (CCP1) and RC1 (CCP2).
+The `pwm` example sets both channels to 5 kHz. RC2 is high for 50 µs
+and RC1 for 150 µs of each 200 µs period. Both gpsim builds checked
+the Timer2 prescaler, period and ten-bit compare registers.
+
+| Words -O0/-O2 | RAM bytes -O0/-O2 | Maximum internal calls |
+|---:|---:|---|
+| 1217/1174 | 76/76 | Init calls one leaf, Set_Duty goes two levels deep, Start and Stop are leaves |

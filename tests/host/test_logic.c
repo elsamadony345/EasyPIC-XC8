@@ -706,7 +706,7 @@ int main(void) {
     CHECK(EP_PWM_PRE(5000) == 4 && EP_PWM_PR2(5000, 4) == 249, "5 kHz -> pre 4, PR2 249");
     CHECK(EP_PWM_PRE(20000) == 1 && EP_PWM_PR2(20000, 1) == 249, "20 kHz -> pre 1, PR2 249");
     CHECK(EP_PWM_PRE(2000) == 16 && EP_PWM_PR2(2000, 16) == 155, "2 kHz -> pre 16, PR2 155 (got %lu)", EP_PWM_PR2(2000, 16));
-    CHECK(EP_PWM_FREQ_OK(1221) && !EP_PWM_FREQ_OK(1200) && !EP_PWM_FREQ_OK(3000000), "range limits");
+    CHECK(EP_PWM_FREQ_OK(1221) && !EP_PWM_FREQ_OK(1220) && EP_PWM_FREQ_OK(2500000) && !EP_PWM_FREQ_OK(2500001), "range limits");
     ep_pwm_pr2 = 249;
     CHECK(ep_pwm_duty10(0) == 0, "duty 0");
     CHECK(ep_pwm_duty10(255) == 1000, "duty 255 = full period (1000)");
@@ -717,6 +717,16 @@ int main(void) {
     /* Motor: percent -> duty */
     CHECK(ep_motor_duty(0) == 0 && ep_motor_duty(100) == 255 && ep_motor_duty(150) == 255, "motor ends");
     CHECK(ep_motor_duty(50) == 127, "motor 50%% -> 127 (%u)", ep_motor_duty(50));
+    /* Exercise the underlying CCP routines in this motor-owner translation unit. */
+    ep_pwm_pr2 = 249;
+    (PWM1_Set_Duty)(1);
+    (PWM2_Set_Duty)(2);
+    (PWM1_Stop)();
+    (PWM2_Stop)();
+    CHECK(EP_CCP1CON.value == 0x30 && EP_CCP2CON.value == 0x30, "stop keeps the two low duty bits");
+    (PWM1_Start)();
+    (PWM2_Start)();
+    CHECK(EP_CCP1CON.value == 0x3c && EP_CCP2CON.value == 0x3c, "restart restores exact duty");
     /* Motor state machine with mocked pins */
     ep_pwm_pr2 = 249;
     Motor1_Forward(60);  CHECK(PORTDbits.RD0 == 1 && PORTDbits.RD1 == 0 && ep_m1_dir == 1, "fwd pins");
