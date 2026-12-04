@@ -187,6 +187,24 @@ def uart_peer():
                        "U1.rxbaud = 9600", "U1.txbaud = 9600"])
 
 
+def sc_soft_uart(hexf):
+    # RX idles high; a falling edge on INT interrupts the pending read.
+    extra = "\n".join(["stimulus asynchronous_stimulus", "initial_state 1", "start_cycle 0",
+                        "{ 7000, 0, 11000, 1 }", "name button", "end", "node nint",
+                        "attach nint portb0 button", "stimulus asynchronous_stimulus",
+                        "initial_state 1", "start_cycle 0", "{ 70000, 1 }", "name idle",
+                        "end", "node nrx", "attach nrx portd0 idle"])
+    ev, _ = run_gpsim(hexf, 40000, ["portd"], extra)
+    edges = changes([(c, (value >> 1) & 1) for c, value in series(ev, "portd")])
+    starts = [c for c, bit in edges if c > 7000 and not bit]
+    if not starts:
+        return False, f"no TX start after falling INT, transitions {edges}"
+    start = starts[0]
+    bits = [next(bit for c, bit in reversed(edges) if c <= start + (i + 0.5) * 520.83)
+            for i in range(10)]
+    return bits == [0, 1, 0, 0, 0, 0, 1, 0, 0, 1], f"INT cancelled RX; sampled TX frame {bits}"
+
+
 def sc_uart_text(hexf):
     mid = 'break c 30000\nrun\nU1.tx = "XENEND"'
     events, _ = run_gpsim(hexf, 140000, ["txreg"], uart_peer(), mid)
@@ -304,6 +322,7 @@ SCENARIOS = {
     "resources": sc_resources,
     "adc": sc_adc_threshold,
     "uart": sc_uart_text,
+    "soft_uart": sc_soft_uart,
     "button": sc_button_bounce,
     "blink_rb1": lambda h: sc_blink(h),
     "blink_rb1_dot": lambda h: sc_blink(h),

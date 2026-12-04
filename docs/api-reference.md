@@ -166,3 +166,7 @@ Chip select is any pin you drive yourself. SPI and I2C share the MSSP: one at a 
 ## Version
 
 `EASYPIC_VERSION_STRING`, `EASYPIC_VERSION_MAJOR/MINOR/PATCH`, `EASYPIC_DEVICE_NAME`.
+
+`Soft_UART_Break()` is a call-free ISR macro for an enabled RX pin. It cancels a
+pending start-bit wait. `Soft_UART_Read(&error)` then reports error 255. An idle
+abort does not affect the next read. A framing error or timeout returns error 1.

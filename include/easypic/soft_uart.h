@@ -47,6 +47,7 @@
 #define EP_SUART_OK(b)       ((unsigned long)(b) == (unsigned long)(SOFT_UART_BAUD) && \
                               EP_SUART_CYCLES >= 80UL && EP_SUART_CYCLES <= 5000UL)
 
+/* XC8 macro expansion: one call to configure the pins. */
 #define Soft_UART_Init(baud) do { \
         EP_STATIC_CHECK(EP_SUART_OK(baud), soft_uart_baud_must_equal_SOFT_UART_BAUD_and_be_in_range); \
         EP_SOFT_TX_CLAIM; EP_SOFT_RX_CLAIM; \
@@ -64,6 +65,7 @@ static void ep_soft_uart_pins(void) {
 }
 
 #ifdef SOFT_UART_TX
+/* XC8 internal call depth: 0. */
 static void Soft_UART_Write(char udata) {
     unsigned char i, b = (unsigned char)udata, gie = EP_INTCON.F7;
     EP_INTCON.F7 = 0;
@@ -79,21 +81,34 @@ static void Soft_UART_Write(char udata) {
     EP_INTCON.F7 = gie;
 }
 
+/* XC8 internal call depth: 1. */
 static void Soft_UART_Write_Text(const char *text) {
     while (*text) Soft_UART_Write(*text++);
 }
 #endif
 
 #ifdef SOFT_UART_RX
+static volatile unsigned char ep_soft_abort;
+/* For use in an ISR. Zero stack entries, one volatile byte shared with main. */
+#define Soft_UART_Break() (ep_soft_abort = 1u)
+
+/* XC8 internal call depth: 0. */
 static char Soft_UART_Read(char *error) {
     unsigned char i, b = 0, gie;
     unsigned int t = (unsigned int)SOFT_UART_RX_TIMEOUT_MS * 100u;   /* 10 us steps */
+    ep_soft_abort = 0;
     while (SOFT_UART_RX) {               /* wait for the start bit (line goes low) */
+        if (ep_soft_abort) { *error = (char)255u; return 0; }
         if (--t == 0u) { *error = 1; return 0; }
-        __delay_us(10);
+        Delay_us(10);
     }
     gie = EP_INTCON.F7;
     EP_INTCON.F7 = 0;
+    if (ep_soft_abort) {
+        EP_INTCON.F7 = gie;
+        *error = (char)255u;
+        return 0;
+    }
     _delay(EP_SUART_HALF_DELAY);         /* middle of the start bit */
     for (i = 0; i < 8u; i++) {
         _delay(EP_SUART_BIT_DELAY);      /* middle of the next data bit */

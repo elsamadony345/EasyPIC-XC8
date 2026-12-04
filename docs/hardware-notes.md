@@ -177,3 +177,10 @@ The `uart` example uses 278/231 program words and 31/31 RAM bytes at -O0/-O2. Co
 
 - 0 internal calls — `UART1_Data_Ready`, `UART1_Read`, `UART1_Tx_Idle`, `UART1_Write`.
 - 1 internal calls — `UART1_Read_Text`, `UART1_Write_Text`.
+
+### Software UART receive cancellation
+
+The `soft_uart` example uses 267/223 program words and 17/17 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 240/203 words and 12/12 bytes.
+
+- 0 internal calls — `Soft_UART_Read`, `Soft_UART_Write`.
+- 1 internal calls — `Soft_UART_Write_Text`.

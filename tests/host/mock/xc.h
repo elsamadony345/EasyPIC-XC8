@@ -5,7 +5,10 @@
 #define __at(a)
 extern unsigned long mock_cycles;
 #define _delay(n) (mock_cycles += (unsigned long)(n))
-#define __delay_us(x) _delay((unsigned long)((x)*(_XTAL_FREQ/4000000.0)))
+#ifndef EP_MOCK_DELAY_US_HOOK
+#define EP_MOCK_DELAY_US_HOOK() ((void)0)
+#endif
+#define __delay_us(x) (_delay((unsigned long)((x)*(_XTAL_FREQ/4000000.0))), EP_MOCK_DELAY_US_HOOK())
 #define __delay_ms(x) _delay((unsigned long)((x)*(_XTAL_FREQ/4000.0)))
 extern volatile unsigned char PORTA;
 extern volatile unsigned char PORTB;

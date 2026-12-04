@@ -4,10 +4,18 @@
 #define MOTOR_USE_MOTOR2
 #define SOFT_UART_TX           PORTDbits.RD7
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
+#define SOFT_UART_RX RD6_bit
+#define SOFT_UART_RX_Direction TRISD6_bit
+static void ep_test_delay_us(void);
+#define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
 #include <stdio.h>
 #include <string.h>
 #include "EasyPIC.h"
 
+static unsigned char cancel_once;
+static void ep_test_delay_us(void) {
+    if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
+}
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 #define STR(fn, val, expect, size) do { char b[size]; memset(b, 'X', sizeof b); fn(val, b); \
@@ -140,6 +148,18 @@ int main(void) {
     CHECK(EP_SSPCON.value == 0x31 && EP_SSPSTAT.value == 0x80, "SPI advanced (%02X %02X)", EP_SSPCON.value, EP_SSPSTAT.value);
     EP_SSPSTAT.F0 = 1;                     /* mock: transfer already complete */
     CHECK(SPI1_Read(0x37) == 0x37, "SPI1_Read returns SSPBUF");
+
+    {
+        char err;
+        SOFT_UART_RX = 1;
+        cancel_once = 1;
+        EP_INTCON.F7 = 1;
+        (void)Soft_UART_Read(&err);
+        CHECK((unsigned char)err == 255u && EP_INTCON.F7, "software UART user abort while waiting");
+        SOFT_UART_RX = 0;
+        (void)Soft_UART_Read(&err);
+        CHECK(err == 1 && EP_INTCON.F7, "next read reports framing instead of a stale abort");
+    }
 
     /* Soft UART: frame timing and final idle level */
     CHECK(EP_SUART_CYCLES == 520 && EP_SUART_OK(9600) && !EP_SUART_OK(19200), "9600 baud = 520 cycles/bit");

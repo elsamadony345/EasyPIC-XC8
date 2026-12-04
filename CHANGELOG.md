@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added interrupt-driven cancellation of a pending software UART receive.
+
 * Added delimiter-based UART1 text input and fixed-port UART aliases.
 
 * Reduced motor stack use and reset both channel directions when reinitializing.

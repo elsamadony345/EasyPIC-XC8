@@ -27,6 +27,8 @@ Three categories, per the project brief:
 
 ## Libraries
 
+Software UART supports the PIC receive-abort code 255. Its compile-time pin setup and bounded receive wait remain EasyPIC differences.
+
 The PIC 7.x UART initializer is `UART1_Init(baud)`. The dsPIC and PIC32 editions
 publish different `UART1_Init_Advanced` signatures. EasyPIC implements the PIC API.
 `UART1_Read_Text` counts received bytes and returns a NUL-terminated string
