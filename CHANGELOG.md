@@ -40,6 +40,8 @@
 
 * Added KS0108 graphics through an MCP23S17.
 
+* Added T6963C controller text and graphics over MCP23S17.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

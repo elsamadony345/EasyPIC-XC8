@@ -450,3 +450,17 @@ The example uses 2054/1933 words and 109/109 RAM bytes at -O0/-O2.
 2 internal calls for `dot`, `fill`, `image`, `init_controller`, `raw`, `set_page`, `set_x`, `text`.
 
 3 internal calls for `axis`, `external`, `init`, `line`, `partial`, `shape`.
+
+### SPI T6963C graphic LCD
+
+Connect RC3/RC4/RC5 to MCP23S17 SCK/SO/SI, RB0/RB1 to CS/RESET and A0–A2 to ground. Connect GPB0–7 to D0–7 and GPA0–3 to WR, RD, C/D and RESET. Ground panel CE. Select an 8-pixel font and set panel contrast. The 240×128 example writes PIC in the first three text cells. gpsim decoded both memory home addresses, widths and text writes. No timer is used.
+
+The example uses 2422/2279 words and 117/119 RAM bytes at -O0/-O2.
+
+0 internal calls for `reserve`, `set_reader`.
+
+1 internal call for `inset`, `io`.
+
+2 internal calls for `bit`, `config`, `cursor`, `dot`, `enable`, `fill`, `image`, `panel`, `ptr`, `text_run`.
+
+3 internal calls for `init`, `line`, `panel_fill`, `partial`, `shape`.

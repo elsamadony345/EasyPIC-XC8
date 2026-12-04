@@ -18,7 +18,7 @@ static void ep_test_delay_us(void);
 static void ep_test_flash_cycle(void);
 #define EP_MOCK_NOP() ep_test_flash_cycle()
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY) || defined(EP_TEST_SPI_T6963C_ONLY)
 static unsigned char ep_test_exp_spi(unsigned char byte);
 #define EP_SPI_CLOCK(byte) do { EP_SSPBUF.value = ep_test_exp_spi(byte); } while (0)
 #endif
@@ -57,7 +57,7 @@ static void ep_test_flash_cycle(void) {
     }
 }
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY) || defined(EP_TEST_SPI_GLCD_ONLY) || defined(EP_TEST_SPI_T6963C_ONLY)
 static unsigned char exp_bytes[64], exp_count;
 static unsigned char exp_regs[32], exp_index, exp_op, exp_reg, exp_bad_cs;
 static unsigned char ep_test_exp_spi(unsigned char byte) {
@@ -384,6 +384,16 @@ int main(void) {
     exp_regs[0x13] = 0x9c;
     CHECK(SPI_Glcd_Read_Data() == 0x9c && exp_regs[1] == 255 && !exp_bad_cs,
           "KS0108 data read reverses bus direction");
+#elif defined(EP_TEST_SPI_T6963C_ONLY)
+    exp_regs[0x13] = 3;
+    SPI_T6963C_Config(240,128,8,0,0,1,2,3);
+    CHECK(ep_st_state.txt == 3840 && ep_st_state.stride == 30 && exp_regs[0] == 0xf0, "SPI T6963C layout and control directions");
+    CHECK(SPI_T6963C_waitReady(), "read both status bits over SPI");
+    SPI_T6963C_writeCommand(0x98);
+    CHECK(exp_regs[0x15] == 0x98 && exp_regs[0x14] == 15, "command bus idle levels");
+    exp_regs[0x13] = 0;
+    SPI_T6963C_writeData(0x55);
+    CHECK(exp_regs[0x15] == 0x98 && !SPI_T6963C_waitReady(), "busy timeout avoids writing");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

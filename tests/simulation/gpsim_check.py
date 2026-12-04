@@ -506,6 +506,32 @@ def sc_spi_glcd(hexf):
     return all(enabled) and glyph == [127,8,8,8,127], f"KS0108 H across both chips {glyph}"
 
 
+def sc_spi_t6963c(hexf):
+    wiring = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup Ready",
+                         "node sdi", "attach sdi Ready.pin portc4"])
+    events, _ = run_gpsim(hexf, 900000, ["sspbuf"], wiring)
+    spi = [v for _,v in series(events,"sspbuf")]
+    control = data = pointer = 0
+    params, settings, ram = [], {}, {}
+    for i in range(0,len(spi)-2,3):
+        op, reg, value = spi[i:i+3]
+        if op != 0x40: continue
+        if reg == 0x15: data = value
+        if reg != 0x14: continue
+        if not control & 1 and value & 1 and control & 8:
+            if control & 4:
+                if data in (0x24,0x40,0x41,0x42,0x43) and len(params)>=2:
+                    word = params[-2] | params[-1]<<8
+                    if data == 0x24: pointer = word
+                    else: settings[data] = word
+                if data == 0xc0 and params:
+                    ram[pointer] = params[-1]; pointer += 1
+            else: params.append(data)
+        control = value
+    chars = [ram.get(i) for i in range(3840,3843)]
+    return settings == {0x40:3840,0x41:30,0x42:0,0x43:30} and chars == [48,41,35], f"T6963C RAM layout {settings}, text {chars}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -680,6 +706,7 @@ SCENARIOS = {
     "spi_lcd": sc_spi_lcd,
     "spi_lcd8": sc_spi_lcd8,
     "spi_glcd": sc_spi_glcd,
+    "spi_t6963c": sc_spi_t6963c,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

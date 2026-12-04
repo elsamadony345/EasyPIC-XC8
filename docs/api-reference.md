@@ -283,6 +283,10 @@ Initialize SPI1, then call `SPI_Lcd8_Config(address)` with the MCP23S17 address 
 
 Call `SPI1_Init()` then `SPI_Glcd_Init(address)`. The fixed-cell font, drawing and bitmap operations use the same coordinates as their parallel counterparts. External bitmap callbacks take a 32-bit offset, count and returned count. Register them after initialization.
 
+## SPI T6963C graphic LCD
+
+Call `SPI1_Init()` then `SPI_T6963C_Config(width,height,font,address,wr,rd,cd,rst)`. Connect GPIOB to D0–D7 and select four distinct GPIOA control bit numbers. Ground CE and strap the panel font width. Commands, graphics/text layers, cursor, drawing, sprites and images follow the parallel T6963C API.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

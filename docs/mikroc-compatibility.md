@@ -193,6 +193,10 @@ Done. All six 7.x SPI_Lcd8 routines use the MCP23S17 and HD44780.
 
 Partial. MCP23S17 bus cycles, ordinary text, drawing and internal/external bitmaps are implemented. Advanced Visual GLCD fonts have the same limitation as the parallel driver.
 
+## SPI T6963C graphic LCD
+
+Partial. The MCP23S17 version supports the ordinary T6963C text, drawing and image operations. Advanced Visual GLCD font containers are outside the fixed text implementation.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
