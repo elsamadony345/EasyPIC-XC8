@@ -462,3 +462,27 @@ The last three transfers return `RC522_STATUS_OK`, `RC522_STATUS_TIMEOUT`,
 the SPI divider. Its default is `_SPI_MASTER_OSC_DIV64` (312.5 kHz at 20 MHz).
 The alternate Timer2 source requires the application to configure Timer2.
 Set all four pin definitions together to override CS and RST.
+
+## R307 fingerprint sensor
+
+Call `fp_init()` at power-up. It starts UART1 at 57600 8N1 and verifies
+the password, retrying up to three times. Set `FP_ADDRESS` (default
+`0xFFFFFFFFUL`), `FP_PASSWORD` (zero) and `FP_LIB_SIZE` (1000) above
+the include to match the module. IDs run from zero through `FP_LIB_SIZE - 1`.
+
+| Operation | Behaviour |
+|---|---|
+| `fp_identify(&id)` | Capture once and search. On success, returns the matched ID through the pointer and updates `fp_score`. |
+| `fp_enroll(id)` | Capture into buffer 1, wait for release, capture the same finger into buffer 2, create a model and store it. |
+| `fp_capture(buffer)`, `fp_wait_remove()`, `fp_save(id)` | Run those enrolment stages separately. Capture accepts buffer 1 or 2. `FP_TRIES` controls touch/release polls (1–255, default 100, 200 ms apart). |
+| `fp_count(&count)`, `fp_delete(id)`, `fp_delete_all()` | Read the template count, delete one slot, or empty the sensor library. |
+| `fp_verify_password()`, `fp_gen_img()`, `fp_img2tz(buffer)`, `fp_reg_model()`, `fp_store(buffer,id)`, `fp_search_lib(buffer,&id)` | Send individual sensor instructions. A successful search also sets `fp_score`. |
+| `fp_command(n)` | Flush pending UART bytes, send the first 1–8 bytes of `fp_cmd` (instruction first), and read an ACK into `fp_reply`. |
+| `fp_send(n)`, `fp_flush()`, `fp_read_byte(&byte,ticks)`, `fp_get_reply(ticks)` | Send without reading, discard buffered bytes, read one byte (1 on success, 0 on timeout), or receive an ACK. The wait unit is approximately 50 µs. |
+
+Sensor commands return the confirmation byte, including `FP_OK`,
+`FP_NO_FINGER`, `FP_NOT_FOUND` and `FP_DIFFERENT`. Local errors include
+`FP_BAD_ID`, `FP_TIMEOUT` and `FP_BAD_REPLY`. The receiver validates
+the address, packet type, length and checksum. Only a complete successful
+search or count changes its output. The command wait is about 1 s for the
+first byte and 10 ms between bytes. Use the driver from foreground code.

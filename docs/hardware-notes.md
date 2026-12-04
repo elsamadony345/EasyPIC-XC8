@@ -586,3 +586,35 @@ bytes when used and zero in the include-only test. gpsim checked the SPI
 divider, reset command, version read and seven-bit REQA. The host reader
 model checked UID handling, capacity, collision, BCC and partial frames.
 Physical reader operation has not been tested.
+
+### R307 fingerprint sensor
+
+At 20 MHz, connect RC6 (TX) to sensor RX through a 2.2 kΩ series / 3.3 kΩ
+to ground divider if the sensor uses 3.3 V logic. Connect sensor TX through
+a suitable 3.3 V to 5 V buffer to RC7 (RX), and join grounds. For the
+SN74LS245N bench arrangement, use A1 pin 2 to B1 pin 18, tie DIR high and
+/OE low, power it at 5 V, and pull B1 up to 5 V with 2.2 kΩ. Tie unused A
+inputs low. Supply the sensor according to its module label. Use a
+resistor in series with each indicator LED.
+
+After reset and password verification the example lights RB0. A valid
+template count lights RB1 and puts its low byte on RD0–RD7. On an empty
+module both RB indicators light and all eight RD outputs are low. The
+example only queries the sensor.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 | Calls below main -O0/-O2 |
+|---|---:|---:|---:|
+| Example | 1744/1565 | 102/100 | 3/3 |
+| All public operations | 2564/2295 | 110/108 | 4/4 |
+
+| Internal depth at both levels | Public functions |
+|---:|---|
+| 0 | `fp_send`, `fp_flush`, `fp_read_byte`, `fp_get_reply` |
+| 1 | `fp_command`, `fp_verify_password`, `fp_gen_img`, `fp_img2tz`, `fp_reg_model`, `fp_delete_all` |
+| 2 | `fp_init`, `fp_store`, `fp_search_lib`, `fp_wait_remove`, `fp_save`, `fp_delete`, `fp_count` |
+| 3 | `fp_identify`, `fp_capture`, `fp_enroll` |
+
+The driver reserves 19 bytes when used. gpsim exchanged password and
+template-count packets with the PIC at both optimization levels. Host
+tests exercised enrolment, malformed packets and timeout paths. Physical
+sensor testing is pending.

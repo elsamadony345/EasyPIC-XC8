@@ -602,6 +602,22 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_r307(hexf):
+    header = bytes.fromhex("ef 01 ff ff ff ff")
+    password = header + bytes.fromhex("01 00 07 13 00 00 00 00 00 1b")
+    count = header + bytes.fromhex("01 00 03 1d 00 21")
+    packets = [(2550000, header + bytes.fromhex("07 00 03 00 00 0a")),
+               (2620000, header + bytes.fromhex("07 00 05 00 01 23 00 30"))]
+    mid = "\n".join(f"break c {start + i * 1000}\nrun\nU1.tx = {byte}"
+                    for start, ack in packets for i, byte in enumerate(ack))
+    events, _ = run_gpsim(hexf, 2700000, ["txreg", "portb", "portd"],
+                          uart_peer().replace("9600", "57600"), mid)
+    tx = bytes(byte for _, byte in series(events, "txreg"))
+    ok = (tx == password + count and series(events, "portb")[-1][1] == 3
+          and series(events, "portd")[-1][1] == 0x23)
+    return ok, f"UART commands {tx.hex(' ')}, status and template count on ports B/D"
+
+
 def sc_rc522(hexf):
     # Tie MISO low to model an absent reader. Validate bytes the PIC actually clocks.
     events, _ = run_gpsim(hexf, 1000000, ["sspbuf", "sspcon", "txreg", "portc"])
@@ -823,6 +839,7 @@ SCENARIOS = {
     "i2c": sc_i2c,
     "eeprom": sc_eeprom,
     "rc522": sc_rc522,
+    "r307": sc_r307,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

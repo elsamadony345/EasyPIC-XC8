@@ -6,6 +6,14 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_R307_ONLY
+#define FP_TRIES 3
+static unsigned char fp_rx[24], fp_rx_used, fp_rx_pos;
+static void sensor_write(unsigned char value);
+#define EP_FP_WRITE(v) sensor_write((unsigned char)(v))
+#define EP_FP_READY() (fp_rx_pos < fp_rx_used)
+#define EP_FP_READ() fp_rx[fp_rx_pos++]
+#endif
 #ifdef EP_TEST_RC522_ONLY
 static unsigned char reader_byte(unsigned char value);
 #define EP_SPI_CLOCK(b) do { EP_SSPBUF.value = reader_byte(b); } while (0)
@@ -303,8 +311,62 @@ static unsigned char reader_byte(unsigned char value) {
 }
 #endif
 
+#ifdef EP_TEST_R307_ONLY
+static unsigned char sensor_frame[20], sensor_used, sensor_fault, sensor_bad;
+static unsigned char instructions[40], instruction_count, touches;
+static void sensor_write(unsigned char value) {
+    unsigned int sum;
+    unsigned char i, op, n = 1, data[5] = {0};
+    sensor_frame[sensor_used++] = value;
+    if (sensor_used < 9 || sensor_used != 9 + sensor_frame[8]) return;
+    sum = 0;
+    for (i = 6; i < sensor_used - 2; ++i) sum += sensor_frame[i];
+    if (memcmp(sensor_frame, "\xef\x01\xff\xff\xff\xff\x01\x00", 8)
+        || sensor_frame[i] != (sum >> 8) || sensor_frame[i + 1] != (sum & 255u)) sensor_bad = 1;
+    op = sensor_frame[9]; instructions[instruction_count++] = op;
+    sensor_used = 0;
+    switch (op) {
+    case 1: if (sensor_fault == 5 || (sensor_fault == 6 && ++touches == 2)) data[0] = 2; break;
+    case 4: data[1] = 1; data[2] = 7; data[3] = 2; data[4] = 42; n = 5; break;
+    case 0x1d: data[1] = 1; data[2] = 3; n = 3; break;
+    }
+    fp_rx_pos = fp_rx_used = 0;
+    if (sensor_fault == 4) return;
+    if (sensor_fault == 1) n = 1;
+    memcpy(fp_rx, sensor_frame, 6);
+    if (sensor_fault == 3) fp_rx[5] ^= 1;
+    fp_rx[6] = 7; fp_rx[7] = 0; fp_rx[8] = n + 2;
+    sum = 7 + n + 2;
+    for (i = 0; i < n; ++i) { fp_rx[9+i] = data[i]; sum += data[i]; }
+    fp_rx[9+n] = (unsigned char)(sum >> 8);
+    fp_rx[10+n] = (unsigned char)(sum ^ (sensor_fault == 2));
+    fp_rx_used = 11 + n - (sensor_fault == 7);
+}
+#endif
+
 int main(void) {
-#ifdef EP_TEST_RC522_ONLY
+#ifdef EP_TEST_R307_ONLY
+    unsigned int id = 0, count = 0;
+    CHECK(fp_init() == FP_OK && EP_SPBRG.value == 21 && instructions[0] == 0x13, "57600 and password");
+    CHECK(fp_identify(&id) == FP_OK && id == 263 && fp_score == 554, "search ID and score");
+    CHECK(fp_count(&count) == FP_OK && count == 259, "full-width template count");
+    sensor_fault = 1; id = 601; count = 900;
+    CHECK(fp_search_lib(1, &id) == FP_BAD_REPLY && id == 601 && fp_score == 554, "short search");
+    CHECK(fp_count(&count) == FP_BAD_REPLY && count == 900, "short count");
+    sensor_fault = 2; CHECK(fp_gen_img() == FP_BAD_REPLY, "corrupt checksum");
+    sensor_fault = 3; CHECK(fp_gen_img() == FP_BAD_REPLY, "foreign address");
+    sensor_fault = 4; CHECK(fp_gen_img() == FP_TIMEOUT, "missing ACK");
+    sensor_fault = 7; CHECK(fp_gen_img() == FP_TIMEOUT, "timeout partway through ACK");
+    sensor_fault = 5; CHECK(fp_capture(1) == FP_NO_FINGER && fp_wait_remove() == FP_OK, "absent finger");
+    sensor_fault = 6; instruction_count = touches = 0;
+    CHECK(fp_enroll(321) == FP_OK && instruction_count == 7 &&
+          memcmp(instructions, "\x01\x02\x01\x01\x02\x05\x06", 7) == 0 &&
+          sensor_frame[11] == 1 && sensor_frame[12] == 65, "two-touch enrollment and 16-bit slot");
+    CHECK(fp_delete(FP_LIB_SIZE) == FP_BAD_ID && fp_enroll(FP_LIB_SIZE) == FP_BAD_ID &&
+          instruction_count == 7, "bad slot causes no transfer");
+    CHECK(fp_delete(300) == FP_OK && sensor_frame[9] == 12 && sensor_frame[10] == 1 &&
+          sensor_frame[11] == 44 && sensor_frame[13] == 1 && !sensor_bad, "delete one and wire checksums");
+#elif defined(EP_TEST_RC522_ONLY)
     unsigned char uid[4] = {0}, atqa[2], n = 1, req = 0x26;
     reader_regs[0x37] = 0x92;
     CHECK(RFID_Init() == 0x92 && (EP_SSPCON.value & 15) == 2 && !reader_bad_cs,

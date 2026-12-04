@@ -40,6 +40,7 @@ void main(void) {
 | Module | API | Status |
 |---|---|---|
 | MFRC522 reader (extension) | `RFID_Init`, `RFID_GetCard`, `RC522_*` | Unreleased. XC8, register-model and gpsim coverage |
+| R307 fingerprint sensor (extension) | `fp_init`, `fp_enroll`, `fp_identify`, `fp_delete`, packet access | UART1 at 57600 8N1 |
 | Pins & ports | `RB1_bit`, `TRISB1_bit`, `PORTB_F1`, `PORTB.F1` (dot mode), `Button()` | XC8 + gpsim, including contact bounce |
 | Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |

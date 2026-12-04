@@ -347,3 +347,8 @@ requires no PIC framebuffer. A 512-byte CF sector exceeds the PIC RAM total by
 ## MFRC522 extension
 
 EasyPIC supplies register access and four-byte UID detection over the hardware MSSP. The RC522 and RFID entry points are device extensions.
+
+## R307 extension
+
+The `fp_*` functions implement the R307/ZFM command and ACK protocol on UART1.
+They retain the existing fingerprint driver names, including raw packet access.
