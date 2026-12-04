@@ -1,0 +1,96 @@
+# PIC16F877A hardware notes
+
+## Configuration bits
+
+EasyPIC.h emits these unless you `#define EASYPIC_NO_CONFIG`:
+
+| Setting | Value | Why |
+|---|---|---|
+| FOSC | HS if `_XTAL_FREQ` > 4 MHz, XT if > 200 kHz, else LP | crystal drive must match the frequency |
+| WDTE | OFF | with the watchdog on and no `CLRWDT()`, the PIC resets every ~2.3 s (18 ms nominal x the 1:128 postscaler selected after reset) |
+| PWRTE | ON | 72 ms power-up delay - clean start |
+| BOREN | ON | reset cleanly on supply dips |
+| LVP | OFF | otherwise RB3 is the PGM pin and cannot be used as I/O |
+| CPD / WRT / CP | OFF | no protection |
+
+Expected config word at 20 MHz: **0x3F72** (program address 0x2007).
+
+**What happens without any config pragma** (your original `Embeded Sys.X` project): MPLAB X
+passes `-mno-default-config-bits`, so nothing is written to 0x2007 and the build log says
+*Configuration bits used 0h*. An erased word is all 1s = **WDT on, RC oscillator**. In
+SimulIDE you then see `McuWdt::runEvent - Watchdog Reset` over and over, and a 1 s-per-step
+LED chase restarts from RB0 every couple of steps.
+
+Check what a HEX really contains: MPLAB X **Window > Target Memory Views > Configuration
+Bits**, or look in the `.map`/HEX for address 0x400E (byte address of word 0x2007).
+
+## Clock and delays
+
+* `_XTAL_FREQ` is a promise to the compiler, not a setting of the hardware. If SimulIDE's
+  PIC is set to 4 MHz while the code says 20 MHz, every delay is 5x longer.
+* `Delay_ms(n)` / `Delay_us(n)` are XC8's `__delay_ms/__delay_us`: cycle-exact, constant
+  argument only. Measured in simulation: 200 ms = 1,000,000 cycles at 20 MHz, exactly.
+* `Vdelay_ms(variable)` loops over 1 ms steps; the loop adds a few cycles per step
+  (measured value in [testing.md](testing.md)).
+* Interrupts lengthen any software delay by the time spent in the ISR.
+
+## Read-modify-write
+
+PIC16 has no `LATx` registers. `RB1_bit = 1` becomes `BSF PORTB,1`, which **reads the pin
+levels** of all of PORTB and writes them back with bit 1 set. If another output pin is
+momentarily not at its driven level (heavy capacitive load, an LED with no resistor, a
+pin shorted, or a pin just switched), its bit can be written back wrong.
+
+Rules of thumb:
+* Put a series resistor (220-470 R) on every LED.
+* Avoid `RB1_bit = 1; RB2_bit = 1;` back-to-back on heavily loaded pins; or
+* keep a RAM copy and write whole bytes (what `examples/led_chase_portc` does):
+  ```c
+  unsigned char leds = 0;
+  leds |= 0x02;  PORTB = leds;
+  ```
+* Do not mix bit writes to the same port in `main` and in an interrupt routine.
+
+## Pins with extra functions
+
+| Pin(s) | Watch out for |
+|---|---|
+| RA0-RA3, RA5, RE0-RE2 | **analog after reset** - read as 0. Call `EasyPIC_AllDigital()` or `ADC_Init_Advanced(...)` |
+| RA4 | open-drain output (can only pull low) - needs a pull-up resistor to drive an LED high |
+| RB3 | PGM pin when LVP = ON (EasyPIC sets LVP = OFF) |
+| RB6/RB7 | ICSP clock/data - fine for LEDs, but loads can disturb programming |
+| RB0 | INT external interrupt |
+| RC1/RC2 | CCP2/CCP1: PWM and **motor** outputs |
+| RC3/RC4 | I2C/SPI (MSSP) |
+| RC6/RC7 | UART TX/RX - not free for LEDs while UART1_Init has been called |
+| MCLR (pin 1) | must be pulled up to VDD (10 k) or the PIC stays in reset |
+
+## LCD (HD44780)
+
+* R/W tied to GND (library never reads the busy flag; it waits the datasheet worst case).
+* Contrast pin V0/VEE to a 10 k pot wiper. Blank display with backlight on is usually contrast.
+* The library waits 50 ms before initialising; the LCD needs > 40 ms after power-up.
+
+## DC motors
+
+* **Never** drive a motor from a PIC pin. Use an H-bridge (L298N, L293D) or a transistor/MOSFET.
+* Share GND between the PIC and the motor supply; keep motor current out of the PIC's GND trace.
+* L298N: remove the ENA jumper so RC2 controls speed. Below ~20-30 % duty most small motors stall.
+* Single transistor: add a flyback diode across the motor (cathode to +V).
+* PWM frequency: default 5 kHz (`MOTOR_PWM_FREQ`). Higher is quieter but the L298N is slow
+  and heats up above ~10-20 kHz; the PIC's PWM range at 20 MHz is 1221 Hz - 2.5 MHz.
+* Direction changes on an H-bridge pause `MOTOR_REVERSE_DELAY_MS` (20 ms) with the motor off.
+
+## UART
+
+* 8N1, no flow control. RC6 = TX, RC7 = RX. Both TRIS bits are set to 1 as the datasheet requires.
+* Baud must be a constant. Range at 20 MHz: 1221 .. 312500 baud with < 2 % error; the build
+  fails with `EasyPIC_check_baud_rate_error_over_2_percent` otherwise.
+* A 2-byte receive FIFO: read at least once per character time or bytes are lost (OERR is
+  then cleared automatically by `UART1_Data_Ready()`).
+
+## Interrupts
+
+EasyPIC defines no ISR and enables no interrupt, so it never conflicts with your own
+`void __interrupt() isr(void)`. Library functions are not reentrant: do not call the same
+module (e.g. `Lcd_Out`) from both main code and an ISR.

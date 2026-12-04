@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Run XC8-built HEX files in gpsim and check behaviour cycle-accurately.
+
+    python3 -I tests/simulation/gpsim_check.py <dir-with-example-builds> [-o report.md]
+
+<dir>/<example>/<example>.hex is expected (the layout tools/build.sh produces).
+At 20 MHz one instruction cycle = 200 ns, so 1 ms = 5000 cycles, 1 s = 5,000,000.
+Each scenario logs writes to chosen registers and asserts on values and timing.
+"""
+import argparse, json, pathlib, re, subprocess, sys, tempfile
+
+CYC_PER_MS = 5000          # 20 MHz / 4
+TOL = 0.002                # 0.2 % timing tolerance for constant delays
+
+# ----------------------------------------------------------------------------- gpsim
+def run_gpsim(hexfile, cycles, regs, extra="", mid=""):
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        log = td / "trace.log"
+        stc = td / "run.stc"
+        lines = [extra, f"log on {log}"] + [f"log w {r}" for r in regs] + ([mid] if mid else []) + [f"break c {cycles}", "run", "quit"]
+        stc.write_text("\n".join(lines) + "\n")
+        p = subprocess.run(["gpsim", "-i", "-p", "p16f877a", "-c", str(stc), str(hexfile)],
+                           capture_output=True, text=True, timeout=600)
+        events, cyc = [], 0
+        if log.exists():
+            for ln in log.read_text(errors="replace").splitlines():
+                m = re.match(r"0x([0-9A-Fa-f]+) p16f877a", ln)
+                if m:
+                    cyc = int(m.group(1), 16); continue
+                m = re.match(r"\s+Wrote: 0x([0-9A-Fa-f]+) to (\w+)\(0x([0-9A-Fa-f]+)\)", ln)
+                if m and m.group(2) in regs:
+                    events.append((cyc, m.group(2), int(m.group(1), 16)))
+        return events, p.stdout + p.stderr
+
+def series(events, reg):
+    return [(c, v) for c, r, v in events if r == reg]
+
+def changes(seq):
+    """collapse consecutive identical values -> list of (cycle, value)"""
+    out = []
+    for c, v in seq:
+        if not out or out[-1][1] != v:
+            out.append((c, v))
+    return out
+
+def intervals_ok(times, expect, tol=TOL):
+    bad = [(b - a) for a, b in zip(times, times[1:]) if abs((b - a) - expect) > expect * tol]
+    return not bad, bad
+
+# ----------------------------------------------------------------------------- HEX config
+def config_word(hexfile):
+    mem, base = {}, 0
+    for ln in pathlib.Path(hexfile).read_text().split():
+        n, addr, typ = int(ln[1:3], 16), int(ln[3:7], 16), int(ln[7:9], 16)
+        data = bytes.fromhex(ln[9:9 + 2 * n])
+        if typ == 4:
+            base = int.from_bytes(data, "big") << 16
+        elif typ == 0:
+            for i, b in enumerate(data):
+                mem[base + addr + i] = b
+    if 0x400E not in mem:
+        return None
+    return mem[0x400E] | (mem.get(0x400F, 0xFF) << 8)
+
+# ----------------------------------------------------------------------------- HD44780 model
+class HD44780:
+    """Minimal HD44780 model fed with (cycle, rs, en, nibble) pin states."""
+    def __init__(self, cols=16):
+        self.cols, self.ddram, self.addr, self.four_bit = cols, [" "] * 128, 0, False
+        self.pending, self.busy_until, self.violations, self.cgram = None, 0, [], False
+        self.display_on, self.first_cycle, self.instr = False, None, []
+    def falling_edge(self, cyc, rs, nib):
+        if self.first_cycle is None:
+            self.first_cycle = cyc
+        if cyc < self.busy_until:
+            self.violations.append((cyc, self.busy_until - cyc))
+        if not self.four_bit:                       # 8-bit interface: DB7..4 = nibble
+            byte = nib << 4
+            self.exec(cyc, rs, byte, eight=True)
+            return
+        if self.pending is None:
+            self.pending = (rs, nib); return
+        prs, hi = self.pending; self.pending = None
+        self.exec(cyc, prs, (hi << 4) | nib)
+    def exec(self, cyc, rs, b, eight=False):
+        busy = 37 * CYC_PER_MS // 1000
+        if rs:
+            if not self.cgram:
+                self.ddram[self.addr & 0x7F] = chr(b) if 32 <= b < 127 else "?"
+            self.addr += 1
+        else:
+            self.instr.append(b)
+            if b == 0x01:   self.ddram = [" "] * 128; self.addr = 0; busy = 1520 * CYC_PER_MS // 1000
+            elif b in (0x02, 0x03): self.addr = 0; busy = 1520 * CYC_PER_MS // 1000
+            elif b & 0x80:  self.addr = b & 0x7F; self.cgram = False
+            elif b & 0x40:  self.cgram = True
+            elif b & 0x20:  self.four_bit = not (b & 0x10)
+            elif b & 0x08:  self.display_on = bool(b & 0x04)
+        self.busy_until = cyc + busy
+    def row(self, n):
+        start = {1: 0x00, 2: 0x40, 3: self.cols, 4: 0x40 + self.cols}[n]
+        return "".join(self.ddram[start:start + self.cols])
+
+def decode_lcd(events, reg="portb", rs=4, en=5, d4=0):
+    lcd, prev = HD44780(), None
+    snapshots = []
+    for c, r, v in events:
+        if r != reg:
+            continue
+        e = (v >> en) & 1
+        if prev is not None and prev == 1 and e == 0:
+            lcd.falling_edge(c, (v >> rs) & 1, (v >> d4) & 0xF)
+            snapshots.append((c, lcd.row(1), lcd.row(2)))
+        prev = e
+    return lcd, snapshots
+
+# ----------------------------------------------------------------------------- scenarios
+def sc_blink(hexf, reg="portb"):
+    ev, _ = run_gpsim(hexf, 12_000_000, [reg, "trisb"])
+    rb1 = changes([(c, (v >> 1) & 1) for c, v in series(ev, reg)])
+    rb1 = [x for x in rb1 if x[0] > 0]
+    times = [c for c, _ in rb1[1:]]
+    ok_t, bad = intervals_ok(times, 200 * CYC_PER_MS)
+    tris_ok = any(((v >> 1) & 1) == 0 for _, v in series(ev, "trisb"))
+    n = len(times)
+    return (ok_t and n >= 10 and tris_ok,
+            f"RB1 toggles={n} in 2.4 s, every {(times[1]-times[0])/CYC_PER_MS if n>1 else 0:.3f} ms "
+            f"(want 200.000 +-0.2%), off-tolerance={len(bad)}, TRISB1 cleared={tris_ok}")
+
+def sc_sequence(hexf, reg, expect, step_ms, cycles):
+    ev, _ = run_gpsim(hexf, cycles, [reg])
+    ch = changes(series(ev, reg))
+    vals = [v for _, v in ch]
+    # skip power-on writes before the first expected value
+    while vals and vals[0] != expect[0]:
+        vals.pop(0); ch.pop(0)
+    got = vals[:len(expect)]
+    zero_after_start = any(v == 0 for v in vals)
+    ok_t, bad = intervals_ok([c for c, _ in ch[:len(expect)]], step_ms * CYC_PER_MS)
+    ok = got == expect and ok_t and not zero_after_start
+    return ok, (f"{reg}: {' '.join(f'{v:02X}' for v in got)} | step {(ch[1][0]-ch[0][0])/CYC_PER_MS if len(ch)>1 else 0:.3f} ms "
+                f"(want {step_ms}) | all-zero seen={zero_after_start} | off-tolerance={len(bad)}")
+
+def sc_lcd_hello(hexf):
+    ev, _ = run_gpsim(hexf, 15_000_000, ["portb", "trisb"])
+    lcd, snaps = decode_lcd(ev)
+    counts = sorted({int(m.group(1)) for _, _, r2 in snaps for m in [re.match(r"Count: +(-?\d+)", r2)] if m})
+    r1, r2 = lcd.row(1), lcd.row(2)
+    init_ms = lcd.first_cycle / CYC_PER_MS if lcd.first_cycle else 0
+    ok = (r1.startswith("Hello EasyPIC") and r2.startswith("Count:") and counts[:3] == [0, 1, 2]
+          and not lcd.violations and lcd.display_on and lcd.four_bit and init_ms >= 40)
+    return ok, (f"row1='{r1}' row2='{r2}' counts seen={counts} 4-bit={lcd.four_bit} on={lcd.display_on} "
+                f"first E pulse at {init_ms:.1f} ms timing violations={len(lcd.violations)}")
+
+def sc_mikroc_style(hexf):
+    ev, _ = run_gpsim(hexf, 15_000_000, ["portb", "portd", "trisd"])
+    lcd, _ = decode_lcd(ev)
+    pd = changes(series(ev, "portd"))
+    seq = [v for _, v in pd]
+    has_whole_and_bit = len(seq) >= 2 and seq[0] == 0xFF and seq[1] == 0xFE
+    rd7 = changes([(c, v >> 7) for c, v in pd if pd.index((c, v)) >= 2])
+    ok_t, bad = intervals_ok([c for c, _ in rd7[:6]], 250 * CYC_PER_MS)
+    ok = lcd.row(1).startswith("mikroC style") and has_whole_and_bit and ok_t and not lcd.violations
+    return ok, (f"row1='{lcd.row(1)}' PORTD writes start {' '.join(f'{v:02X}' for v in seq[:4])} "
+                f"(want FF FE: whole-port then .F0=0) RD7 period ok={ok_t} timing violations={len(lcd.violations)}")
+
+def sc_uart(hexf):
+    extra = "\n".join(["module library libgpsim_modules", "module load usart U1", "node ntx nrx",
+                       "attach ntx portc6 U1.RXPIN", "attach nrx portc7 U1.TXPIN",
+                       "U1.rxbaud = 9600", "U1.txbaud = 9600"])
+    # send "Hi!" into RC7 at 0.3 s (after the greeting), run on to 0.6 s
+    mid = "break c 1500000\nrun\nU1.tx = \"Hi!\""
+    ev, out = run_gpsim(hexf, 3_000_000, ["txreg", "spbrg", "txsta", "rcsta"], extra, mid)
+    spbrg = [v for _, v in series(ev, "spbrg")]
+    txsta = [v for _, v in series(ev, "txsta")]
+    rcsta = [v for _, v in series(ev, "rcsta")]
+    tx = "".join(chr(v) for _, v in series(ev, "txreg"))
+    times = [c for c, _ in series(ev, "txreg")]
+    gaps = [(b - a) for a, b in zip(times, times[1:20])]
+    bit = 20_000_000 / 4 / 9615                          # cycles per bit at the real 9615 baud
+    pace_ok = len(gaps) > 2 and min(gaps[1:]) >= 9 * bit  # UART1_Write waited for TXIF
+    ok = spbrg[-1:] == [129] and txsta and (txsta[-1] & 0x24) == 0x24 and rcsta[-1:] == [0x90] \
+        and tx == "EasyPIC UART ready\r\nHi!" and pace_ok
+    return ok, (f"SPBRG={spbrg} (9600 @20MHz: 129) TXSTA&0x24 ok={bool(txsta) and (txsta[-1]&0x24)==0x24} "
+                f"RCSTA={[hex(x) for x in rcsta]} TX={tx!r} (greeting + echo of injected 'Hi!') "
+                f"min byte spacing={min(gaps[1:]) if len(gaps)>1 else 0} cyc = {min(gaps[1:])/bit if len(gaps)>1 else 0:.2f} bit times")
+
+def sc_motor_hbridge(hexf):
+    ev, _ = run_gpsim(hexf, 40_000_000, ["portd", "trisd", "ccpr1l", "ccp1con", "t2con", "pr2", "trisc"])
+    pr2 = [v for _, v in series(ev, "pr2")]
+    t2 = [v for _, v in series(ev, "t2con")]
+    ccp = [v for _, v in series(ev, "ccp1con")]
+    duty = changes(series(ev, "ccpr1l"))
+    duties = [v for _, v in duty]
+    rd = changes([(c, v & 3) for c, v in series(ev, "portd")])
+    want = [0, 49, 99, 149, 199, 250]           # 0,20,40,60,80,100 % at PR2=249
+    ramp_ok = duties[:6] == want
+    # after ramp: brake keeps 250 with IN1=IN2=0, then reverse 60 % -> 149 with IN2=1
+    rev_ok = 149 in duties[6:] and any(v == 2 for _, v in rd)
+    fwd_ok = any(v == 1 for _, v in rd)
+    ok = pr2[-1:] == [249] and t2 and (t2[-1] & 0x07) == 0x05 and ccp and (ccp[-1] & 0x0F) == 0x0C \
+        and ramp_ok and rev_ok and fwd_ok
+    return ok, (f"PR2={pr2} T2CON={[hex(x) for x in t2]} CCP1CON={[hex(x) for x in ccp][:3]} "
+                f"CCPR1L sequence={duties[:9]} (ramp want {want}) RD1:RD0 states={[v for _, v in rd][:8]}")
+
+def sc_motor_single(hexf):
+    ev, _ = run_gpsim(hexf, 3_000_000, ["ccpr1l", "ccp1con", "t2con", "pr2", "adcon1"], analog_source(2.5))
+    pr2 = [v for _, v in series(ev, "pr2")]
+    t2 = [v for _, v in series(ev, "t2con")]
+    ad1 = [v for _, v in series(ev, "adcon1")]
+    duty = [v for _, v in changes(series(ev, "ccpr1l"))]
+    # 2.5 V -> raw 511 -> (511*25)>>8 = 49 % -> duty 124 -> (124*156)>>6 = 302 -> CCPR1L 75
+    ok = pr2[-1:] == [155] and t2 and (t2[-1] & 0x07) == 0x06 and ad1[:1] == [0x8E] and duty[-1:] == [75]
+    return ok, (f"PR2={pr2} (2 kHz: 155) T2CON={[hex(x) for x in t2]} (prescale 16, on) "
+                f"CCPR1L={duty} (pot 2.5 V -> 49 % -> 75)")
+
+def analog_source(volts, pin="porta0"):
+    """gpsim 'pullup' module used as an ideal voltage source (1 k) on an analog pin."""
+    return "\n".join(["module library libgpsim_modules", "module load pullup VSRC",
+                      f"VSRC.voltage = {volts}", "VSRC.resistance = 1000", "node nan",
+                      f"attach nan {pin} VSRC.pin"])
+
+def sc_adc_lcd(hexf):
+    res, ok = [], True
+    for volts, lo, hi in ((2.5, 510, 513), (1.0, 203, 207), (4.0, 816, 820)):
+        ev, _ = run_gpsim(hexf, 4_000_000, ["portb", "adcon0", "adcon1"], analog_source(volts))
+        lcd, _ = decode_lcd(ev)
+        ad1 = [v for _, v in series(ev, "adcon1")]
+        m1 = re.search(r"ADC0: +(\d+)", lcd.row(1)); m2 = re.search(r"mV  : +(\d+)", lcd.row(2))
+        raw = int(m1.group(1)) if m1 else -1; mv = int(m2.group(1)) if m2 else -1
+        ok &= ad1[:1] == [0x8E] and lo <= raw <= hi and abs(mv - volts * 1000) <= 10
+        res.append(f"{volts} V -> LCD {raw} / {mv} mV")
+    return ok, "ADCON1=0x8e (right-justified, Fosc/32, AN0 only); " + "; ".join(res)
+
+def sc_button(hexf):
+    # RB0 pulled low (pressed) from 1.0 s to 1.2 s, then released.
+    extra = "\n".join(["stimulus asynchronous_stimulus", "initial_state 1", "start_cycle 0",
+                       "{ 5000000, 0, 6000000, 1 }", "name btn", "end", "node nb", "attach nb portb0 btn"])
+    ev, _ = run_gpsim(hexf, 9_000_000, ["portb", "option_reg"], extra)
+    rb1 = changes([(c, (v >> 1) & 1) for c, v in series(ev, "portb")])
+    toggles = [c for c, v in rb1 if v == 1]
+    ok = len(toggles) == 1 and 5_000_000 + 20 * CYC_PER_MS <= toggles[0] <= 5_000_000 + 22 * CYC_PER_MS
+    return ok, f"RB1 rising edges at cycles {toggles} (want exactly one, ~20 ms after the press at 5,000,000)"
+
+SCENARIOS = {
+    "blink_rb1": lambda h: sc_blink(h),
+    "blink_rb1_dot": lambda h: sc_blink(h),
+    "led_chase": lambda h: sc_sequence(h, "portb", [1, 2, 4, 8, 16, 32, 64, 128, 1, 2], 1000, 52_000_000),
+    "led_bounce": lambda h: sc_sequence(h, "portb", [1, 2, 4, 8, 16, 32, 64, 128, 64, 32, 16, 8, 4, 2, 1, 2],
+                                        1000, 82_000_000),
+    "led_chase_portc": lambda h: sc_sequence(h, "portc", [1, 2, 4, 8, 16, 32, 64, 128, 1, 2], 1000, 52_000_000),
+    "lcd_hello": sc_lcd_hello,
+    "mikroc_style": sc_mikroc_style,
+    "uart_echo": sc_uart,
+    "motor_hbridge": sc_motor_hbridge,
+    "motor_single": sc_motor_single,
+    "adc_lcd": sc_adc_lcd,
+    "button_led": sc_button,
+}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("builddir"); ap.add_argument("-o", "--report"); ap.add_argument("--only")
+    a = ap.parse_args()
+    root = pathlib.Path(a.builddir)
+    results = []
+    for name, fn in SCENARIOS.items():
+        if a.only and name != a.only:
+            continue
+        hexf = root / name / f"{name}.hex"
+        if not hexf.exists():
+            results.append((name, None, "no HEX (build failed or not built)", None)); continue
+        cw = config_word(hexf)
+        try:
+            ok, msg = fn(hexf)
+        except Exception as e:  # report, don't hide
+            ok, msg = False, f"harness error: {e!r}"
+        results.append((name, ok, msg, cw))
+        print(f"{'PASS' if ok else 'FAIL'}  {name:16s} cfg={cw and hex(cw)}  {msg}", flush=True)
+    if a.report:
+        L = ["| example | result | config word | evidence |", "|---|---|---|---|"]
+        for n, ok, msg, cw in results:
+            L.append(f"| {n} | {'PASS' if ok else ('NOT RUN' if ok is None else 'FAIL')} | "
+                     f"{hex(cw) if cw is not None else '-'} | {msg.replace('|', '/')} |")
+        pathlib.Path(a.report).write_text("\n".join(L) + "\n")
+    return 0 if all(r[1] for r in results) else 1
+
+if __name__ == "__main__":
+    sys.exit(main())

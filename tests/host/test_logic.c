@@ -1,0 +1,111 @@
+/* Host unit tests for EasyPIC-XC8 logic that does not depend on hardware timing.
+ * Build/run:  make -C tests/host   (uses gcc and the mock <xc.h>)                */
+#define _XTAL_FREQ 20000000UL
+#define MOTOR_USE_MOTOR2
+#define SOFT_UART_TX           PORTDbits.RD7
+#define SOFT_UART_TX_Direction TRISDbits.TRISD7
+#include <stdio.h>
+#include <string.h>
+#include "EasyPIC.h"
+
+static int fails, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+#define STR(fn, val, expect, size) do { char b[size]; memset(b, 'X', sizeof b); fn(val, b); \
+    CHECK(strcmp(b, expect) == 0, #fn "(%ld) = \"%s\", want \"%s\"", (long)(val), b, expect); } while (0)
+
+int main(void) {
+    /* Conversions: right-justified, mikroC widths */
+    STR(ByteToStr, 0, "  0", 4);      STR(ByteToStr, 7, "  7", 4);     STR(ByteToStr, 255, "255", 4);
+    STR(ShortToStr, -128, "-128", 5); STR(ShortToStr, 5, "   5", 5);   STR(ShortToStr, 127, " 127", 5);
+    STR(WordToStr, 0, "    0", 6);    STR(WordToStr, 65535u, "65535", 6); STR(WordToStr, 1023, " 1023", 6);
+    STR(IntToStr, -32768, "-32768", 7); STR(IntToStr, 32767, " 32767", 7); STR(IntToStr, -300, "  -300", 7);
+    STR(IntToStr, 0, "     0", 7);
+    STR(LongToStr, -2147483647L - 1, "-2147483648", 12); STR(LongToStr, 42L, "         42", 12);
+    STR(LongWordToStr, 4294967295UL, "4294967295", 11); STR(LongWordToStr, 0UL, "         0", 11);
+    { char b[8] = "   12"; CHECK(strcmp(Ltrim(b), "12") == 0, "Ltrim -> '%s'", b); }
+    { char b[8] = "abc";   CHECK(strcmp(Ltrim(b), "abc") == 0, "Ltrim no-op -> '%s'", b); }
+    { char b[8] = "   ";   CHECK(strcmp(Ltrim(b), "") == 0, "Ltrim all spaces -> '%s'", b); }
+    CHECK(Dec2Bcd(59) == 0x59, "Dec2Bcd"); CHECK(Bcd2Dec(0x42) == 42, "Bcd2Dec");
+
+    /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
+    CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
+    CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");
+    CHECK(EP_UART_SPBRG(115200) == 10 && EP_UART_OK(115200), "115200 -> 10 (1.4%% err)");
+    CHECK(EP_UART_SPBRG(2400) == 129 && !EP_UART_HIGH(2400) && EP_UART_OK(2400), "2400 -> BRGH=0 SPBRG 129");
+    CHECK(!EP_UART_OK(1200), "1200 below the 1221 baud minimum at 20 MHz");
+    CHECK(EP_UART_OK(57600) && EP_UART_OK(38400) && EP_UART_OK(4800) && EP_UART_OK(2400), "common bauds ok");
+    CHECK(!EP_UART_OK(300), "300 baud impossible at 20 MHz");
+
+    /* PWM: PR2/prescaler for the chosen frequency */
+    CHECK(EP_PWM_PRE(5000) == 4 && EP_PWM_PR2(5000, 4) == 249, "5 kHz -> pre 4, PR2 249");
+    CHECK(EP_PWM_PRE(20000) == 1 && EP_PWM_PR2(20000, 1) == 249, "20 kHz -> pre 1, PR2 249");
+    CHECK(EP_PWM_PRE(2000) == 16 && EP_PWM_PR2(2000, 16) == 155, "2 kHz -> pre 16, PR2 155 (got %lu)", EP_PWM_PR2(2000, 16));
+    CHECK(EP_PWM_FREQ_OK(1221) && !EP_PWM_FREQ_OK(1200) && !EP_PWM_FREQ_OK(3000000), "range limits");
+    ep_pwm_pr2 = 249;
+    CHECK(ep_pwm_duty10(0) == 0, "duty 0");
+    CHECK(ep_pwm_duty10(255) == 1000, "duty 255 = full period (1000)");
+    CHECK(ep_pwm_duty10(128) == 500, "duty 128 ~ 50%% (%u)", ep_pwm_duty10(128));
+    ep_pwm_pr2 = 255;
+    CHECK(ep_pwm_duty10(255) == 1023, "PR2=255 caps at 1023");
+
+    /* Motor: percent -> duty */
+    CHECK(ep_motor_duty(0) == 0 && ep_motor_duty(100) == 255 && ep_motor_duty(150) == 255, "motor ends");
+    CHECK(ep_motor_duty(50) == 127, "motor 50%% -> 127 (%u)", ep_motor_duty(50));
+    /* Motor state machine with mocked pins */
+    ep_pwm_pr2 = 249;
+    Motor1_Forward(60);  CHECK(PORTDbits.RD0 == 1 && PORTDbits.RD1 == 0 && ep_m1_dir == 1, "fwd pins");
+    mock_cycles = 0;
+    Motor1_Reverse(60);  CHECK(PORTDbits.RD0 == 0 && PORTDbits.RD1 == 1 && ep_m1_dir == -1, "rev pins");
+    CHECK(mock_cycles >= 20UL * 5000UL, "reverse waited %lu cycles (want >= 20 ms)", mock_cycles);
+    mock_cycles = 0; Motor1_Reverse(80); CHECK(mock_cycles == 0, "same direction: no wait");
+    Motor1_Brake();      CHECK(PORTDbits.RD0 == 0 && PORTDbits.RD1 == 0 && EP_CCPR1L.value == 250, "brake: IN low, EN full");
+    Motor1_Set(0);       CHECK(EP_CCPR1L.value == 0 && ep_m1_dir == 0, "set 0 = stop");
+    Motor2_Set(-30);     CHECK(PORTDbits.RD2 == 0 && PORTDbits.RD3 == 1, "motor2 reverse pins");
+
+    /* Button(): active-low pin held */
+    PORTB = 0xFE; CHECK(Button(&PORTB, 0, 10, 0) == 255, "button pressed");
+    PORTB = 0xFF; CHECK(Button(&PORTB, 0, 10, 0) == 0, "button released");
+    PORTB = 0x08; CHECK(Button(&PORTB, 3, 1, 1) == 255, "active-high button");
+
+    /* EEPROM: address/data registers, unlock sequence, WREN off again, GIE restored */
+    EP_EECON1.value = 0; EP_INTCON.value = 0x80; EP_EEDATA.value = 0x5A;
+    CHECK(EEPROM_Read(0x21) == 0x5A && EP_EEADR.value == 0x21 && EP_EECON1.F7 == 0 && EP_EECON1.F0 == 1, "EEPROM_Read");
+    EP_EECON1.value = 0;
+    EEPROM_Write(0x30, 0xC3);
+    CHECK(EP_EEADR.value == 0x30 && EP_EEDATA.value == 0xC3 && EECON2 == 0xAA, "EEPROM_Write regs + unlock");
+    CHECK(EP_EECON1.F1 == 1 && EP_EECON1.F2 == 0 && EP_INTCON.F7 == 1, "WR set, WREN cleared, GIE restored");
+    EP_EECON1.value = 0;
+
+    /* SPI: mode 0 by default, DIV16 advanced */
+    SPI1_Init();
+    CHECK(EP_SSPCON.value == 0x20 && EP_SSPSTAT.value == 0x40, "SPI1_Init = mode 0, Fosc/4 (%02X %02X)", EP_SSPCON.value, EP_SSPSTAT.value);
+    CHECK(TRISCbits.TRISC3 == 0 && TRISCbits.TRISC5 == 0 && TRISCbits.TRISC4 == 1, "SPI pins");
+    SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV16, _SPI_DATA_SAMPLE_END, _SPI_CLK_IDLE_HIGH, _SPI_IDLE_2_ACTIVE);
+    CHECK(EP_SSPCON.value == 0x31 && EP_SSPSTAT.value == 0x80, "SPI advanced (%02X %02X)", EP_SSPCON.value, EP_SSPSTAT.value);
+    EP_SSPSTAT.F0 = 1;                     /* mock: transfer already complete */
+    CHECK(SPI1_Read(0x37) == 0x37, "SPI1_Read returns SSPBUF");
+
+    /* I2C: SSPADD at compile time */
+    CHECK(EP_I2C_SSPADD(100000) == 49 && EP_I2C_OK(100000), "I2C 100 kHz -> SSPADD 49");
+    CHECK(EP_I2C_SSPADD(400000) == 11 && EP_I2C_OK(400000), "I2C 400 kHz -> SSPADD 11");
+    CHECK(!EP_I2C_OK(5000) && !EP_I2C_OK(2000000), "I2C out of range");
+    I2C1_Init(100000);
+    CHECK(EP_SSPADD.value == 49 && EP_SSPCON.value == 0x28 && EP_SSPSTAT.value == 0x80, "I2C1_Init regs");
+    EP_SSPCON2.value = 0x01;               /* mock: SEN never clears -> timeout, no hang */
+    CHECK(I2C1_Start() == 1 && I2C1_Error() == 1, "I2C start times out instead of hanging");
+    EP_SSPCON2.value = 0; EP_SSPSTAT.value = 0;
+    (void)I2C1_Start();                    /* mock SEN never clears by itself, so only check it was set */
+    CHECK(EP_SSPCON2.F0 == 1, "I2C1_Start sets SEN on an idle bus");
+
+    /* Soft UART: frame timing and final idle level */
+    CHECK(EP_SUART_CYCLES == 520 && EP_SUART_OK(9600) && !EP_SUART_OK(19200), "9600 baud = 520 cycles/bit");
+    Soft_UART_Init(9600);
+    CHECK(PORTDbits.RD7 == 1 && TRISDbits.TRISD7 == 0, "soft TX idle high, output");
+    mock_cycles = 0; EP_INTCON.value = 0x80;
+    Soft_UART_Write('U');
+    CHECK(mock_cycles == 10UL * EP_SUART_BIT_DELAY, "10 bit times (%lu)", mock_cycles);
+    CHECK(PORTDbits.RD7 == 1 && EP_INTCON.F7 == 1, "stop bit high, GIE restored");
+
+    printf("%d/%d checks passed\n", checks - fails, checks);
+    return fails ? 1 : 0;
+}

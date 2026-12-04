@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.4.0 - 2026-12-03
+
+* SPI1_Write and the I2C idle wait no longer call another library function, saving one hardware stack level (the PIC16 stack is 8 deep).
+* New drivers (mikroC names): internal `EEPROM_Read/Write`, hardware `SPI1_*` (mode 0 default),
+  hardware `I2C1_*` master with timeouts + `I2C1_Error()`, software UART `Soft_UART_*` on any pin.
+* Host tests 49 -> 66; compile tests `t_comm_modules`, `xfail_i2c_bad_clock`,
+  `xfail_soft_uart_baud_mismatch`.
+* Status: host-tested only. Run `bash tools/mac_verify.sh` (XC8) and the gpsim harness before
+  marking them verified; Soft UART bit timing assumes 12 cycles of loop overhead per bit.
+
+## 0.3.0 - 2026-11-22 (first public cut)
+* Phase 0: register-syntax spike on XC8 v4.00, ADR 0001 (three tiers: default, dot mode, translator).
+* Core: generated PIC16F877A map (51 SFRs), `Rxn_bit`/`TRISxn_bit`, `REG_Fn`, opt-in `REG.Fn`,
+  default config bits from `_XTAL_FREQ`, delays, `Button`, conversions.
+* Drivers: HD44780 LCD (4-bit), UART1, ADC, PWM1/2, DC motor (H-bridge and single transistor).
+* Tools: `mikroc2xc8.py` translator, `build.sh` (MPLAB X flags), `mac_verify.sh`, gpsim harness.
+* 12 examples; 74 XC8 build checks (0 warnings), 24 simulation runs, 63 host tests.

@@ -1,0 +1,153 @@
+# API reference
+
+Status legend: **mikroC** = same name and argument order as mikroC PRO for PIC;
+**ext** = EasyPIC extension (no mikroC equivalent). All functions are `static` in headers.
+
+## Setup macros (define before `#include "EasyPIC.h"`)
+
+| Macro | Default | Meaning |
+|---|---|---|
+| `_XTAL_FREQ` | *required* | oscillator frequency in Hz, e.g. `20000000UL` |
+| `EASYPIC_NO_CONFIG` | off | do not emit `#pragma config` (you write your own) |
+| `EASYPIC_DOT_SYNTAX` | off | SFRs become unions: `PORTB.F1`, whole byte `PORTB.value` |
+| `LCD_RS` ... `LCD_D7_Direction` | RB4,RB5,RB0-RB3 | LCD pins (all 12 or none) |
+| `LCD_RW`, `LCD_RW_Direction` | not used | optional R/W pin, driven low |
+| `LCD_COLUMNS` | 16 | row 3/4 start addresses (use 20 for 20x4) |
+| `MOTOR1_DRIVER`, `MOTOR2_DRIVER` | `MOTOR_DRIVER_HBRIDGE` | or `MOTOR_DRIVER_SINGLE` |
+| `MOTOR1_IN1`, `MOTOR1_IN2` (+ `_Direction`) | RD0, RD1 | H-bridge direction pins |
+| `MOTOR2_IN1`, `MOTOR2_IN2` (+ `_Direction`) | RD2, RD3 | |
+| `MOTOR_USE_MOTOR2` | off | enable motor 2 (PWM2 / RC1) |
+| `MOTOR_PWM_FREQ` | 5000 | Hz |
+| `MOTOR_REVERSE_DELAY_MS` | 20 | off-time before a direction change |
+| `SOFT_UART_TX`, `SOFT_UART_TX_Direction` | not used | software UART TX pin (enables `Soft_UART_Write`) |
+| `SOFT_UART_RX`, `SOFT_UART_RX_Direction` | not used | software UART RX pin (enables `Soft_UART_Read`) |
+| `SOFT_UART_BAUD` | 9600 | software UART baud, 1200..57600 at 20 MHz |
+| `SOFT_UART_RX_TIMEOUT_MS` | 100 | how long `Soft_UART_Read` waits for a start bit |
+
+## Registers and pins
+
+| Form | Example | Notes |
+|---|---|---|
+| whole SFR (native XC8) | `TRISB = 0; PORTB <<= 1;` | default mode |
+| `Rxn_bit`, `TRISxn_bit` (mikroC) | `RB1_bit = 1; TRISB1_bit = 0;` | all modes; A0-5, B0-7, C0-7, D0-7, E0-2 |
+| `REG_Fn` / `REG_Bn` (ext) | `PORTB_F1 = 1; INTCON_F7 = 0;` | all modes, any of 51 SFRs, n = 0..7 |
+| `REG.Fn` / `REG.Bn` (mikroC) | `PORTB.F1 = 1;` | only with `EASYPIC_DOT_SYNTAX` (or the translator) |
+| `REG.value` (ext) | `PORTB.value = 0xFF;` | whole byte in dot mode |
+| `EasyPIC_AllDigital()` (ext) | | ADCON1 = 0x06, CMCON = 0x07: PORTA/PORTE digital |
+| `Button(&port, pin, time_ms, active_state)` (mikroC) | `Button(&PORTB, 0, 20, 0)` | 255 if active for time_ms, else 0 |
+
+SFRs with bit aliases: PORTA-E, TRISA-E, TMR0, INTCON, PIR1, PIR2, TMR1L/H, T1CON, TMR2,
+T2CON, SSPBUF, SSPCON, CCPR1L/H, CCP1CON, RCSTA, TXREG, RCREG, CCPR2L/H, CCP2CON, ADRESH,
+ADCON0, OPTION_REG, PIE1, PIE2, PCON, SSPCON2, PR2, SSPADD, SSPSTAT, TXSTA, SPBRG, CMCON,
+CVRCON, ADRESL, ADCON1, EEDATA, EEADR, EEDATH, EEADRH, EECON1.
+Not included on purpose: STATUS, PCL, PCLATH, FSR, INDF (the compiler owns them).
+
+## Delays
+
+| Function | Argument | Notes |
+|---|---|---|
+| `Delay_ms(n)` (mikroC) | constant | exact, inline |
+| `Delay_us(n)` (mikroC) | constant | exact, inline |
+| `Delay_Cyc(n)` (mikroC) | constant | n x 10 instruction cycles |
+| `Delay_1us()` ... `Delay_1sec()` (mikroC) | - | 1us 10us 22us 50us 80us 500us 5500us 1ms 5ms 8ms 10ms 100ms 1sec |
+| `Vdelay_ms(t)` (mikroC) | variable, 0..65535 | loop of 1 ms steps |
+
+## Conversions (mikroC)
+
+`ByteToStr(u8, txt[4])`, `ShortToStr(s8, txt[5])`, `WordToStr(u16, txt[6])`,
+`IntToStr(int, txt[7])`, `LongWordToStr(u32, txt[11])`, `LongToStr(s32, txt[12])` -
+right-aligned, space padded. `Ltrim(txt)` strips leading spaces in place and returns `txt`.
+`Dec2Bcd(u8)`, `Bcd2Dec(u8)`.
+
+## LCD (mikroC Lcd library)
+
+| Function | Notes |
+|---|---|
+| `Lcd_Init()` | 4-bit init; display on, cursor off; ~65 ms |
+| `Lcd_Out(row, col, text)` | row 1-4, col 1-40; text in RAM or a string literal |
+| `Lcd_Out_Cp(text)` | at the cursor |
+| `Lcd_Chr(row, col, c)`, `Lcd_Chr_Cp(c)` | one character |
+| `Lcd_Cmd(cmd)` | `_LCD_CLEAR _LCD_RETURN_HOME _LCD_FIRST_ROW .. _LCD_FOURTH_ROW _LCD_CURSOR_OFF _LCD_UNDERLINE_ON _LCD_BLINK_CURSOR_ON _LCD_MOVE_CURSOR_LEFT/RIGHT _LCD_TURN_ON/OFF _LCD_SHIFT_LEFT/RIGHT` |
+| `Lcd_Custom_Char(loc, pattern[8])` (ext) | define CGRAM char 0..7; print with `Lcd_Chr_Cp(loc)` |
+
+## UART (mikroC UART library, channel 1)
+
+| Function | Notes |
+|---|---|
+| `UART1_Init(baud)` | constant baud; compile error if > 2 % error |
+| `UART1_Write(c)` | waits for TXREG free (<= 1 char time) |
+| `UART1_Write_Text(text)` | zero-terminated, RAM or literal |
+| `UART1_Data_Ready()` | 1 if a byte is waiting; clears overrun |
+| `UART1_Read()` | returns the byte; does not wait |
+| `UART1_Tx_Idle()` | 1 when the last bit has left |
+
+## ADC (mikroC ADC library)
+
+| Function | Notes |
+|---|---|
+| `ADC_Read(ch)` | 0..1023; initialises on first call; ~40 us |
+| `ADC_Init()` | right-justified, clock from `_XTAL_FREQ`, keeps analog-pin setting |
+| `ADC_Init_Advanced(pcfg)` (ext signature) | `_ADC_ALL_ANALOG _ADC_AN0_TO_AN4 _ADC_AN0_AN1_AN3 _ADC_AN0_ONLY _ADC_ALL_DIGITAL` or raw PCFG 0..15 |
+
+## PWM (mikroC PWM library)
+
+| Function | Notes |
+|---|---|
+| `PWM1_Init(freq)`, `PWM2_Init(freq)` | constant Hz; both share Timer2 (last call wins) |
+| `PWM1_Set_Duty(0..255)`, `PWM2_Set_Duty` | 255 = 100 % (except when PR2 = 255) |
+| `PWM1_Start()`, `PWM2_Start()` | RC2 / RC1 output |
+| `PWM1_Stop()`, `PWM2_Stop()` | module off **and pin low** |
+
+## Motor (ext)
+
+| Function | H-bridge | Single |
+|---|---|---|
+| `Motor_Init()` | pins low, PWM running at 0 % | PWM running at 0 % |
+| `Motor1_Forward(0..100)` | IN1=1 IN2=0 | duty |
+| `Motor1_Reverse(0..100)` | IN1=0 IN2=1 (pauses on direction change) | compile error |
+| `Motor1_Brake()` | IN1=IN2=0, EN 100 % | compile error |
+| `Motor1_Stop()` | EN 0 %, IN1=IN2=0 (coast) | duty 0 |
+| `Motor1_Set(-100..100)` | sign = direction | negative = stop |
+| `Motor2_*` | same, with `MOTOR_USE_MOTOR2` | |
+
+## EEPROM (mikroC EEPROM library, internal 256 bytes)
+
+| Function | Notes |
+|---|---|
+| `EEPROM_Read(addr)` | 0..255; waits for a running write first; blank chip = 0xFF |
+| `EEPROM_Write(addr, data)` | starts a ~4 ms write (waits for the previous one); GIE off only for the unlock |
+
+## SPI (mikroC SPI library, MSSP master: RC3 SCK, RC4 SDI, RC5 SDO)
+
+| Function | Notes |
+|---|---|
+| `SPI1_Init()` | master, Fosc/4, mode 0 (idle low, sample on rising edge) |
+| `SPI1_Init_Advanced(master, sample, idle, edge)` | `_SPI_MASTER_OSC_DIV4/16/64 _SPI_MASTER_TMR2`, `_SPI_DATA_SAMPLE_MIDDLE/END`, `_SPI_CLK_IDLE_LOW/HIGH`, `_SPI_ACTIVE_2_IDLE/_SPI_IDLE_2_ACTIVE` |
+| `SPI1_Read(out)` | sends `out`, returns the byte received |
+| `SPI1_Write(out)` | sends, discards the received byte |
+
+Chip select is any pin you drive yourself. SPI and I2C share the MSSP: one at a time.
+
+## I2C (mikroC I2C library, MSSP master: RC3 SCL, RC4 SDA, 4.7 k pull-ups)
+
+| Function | Notes |
+|---|---|
+| `I2C1_Init(clock)` | constant Hz (10 k..1 M, SSPADD 2..127); compile error otherwise |
+| `I2C1_Start()` | 0 = OK; clears the error flag |
+| `I2C1_Repeated_Start()`, `I2C1_Stop()` | |
+| `I2C1_Wr(data)` | 0 = ACK, 1 = NACK or timeout |
+| `I2C1_Rd(ack)` | 1 = send ACK (more bytes), 0 = NACK (last byte) |
+| `I2C1_Is_Idle()` | 1 when the bus is free |
+| `I2C1_Error()` (ext) | 1 if a wait timed out since `I2C1_Start` |
+
+## Software UART (mikroC Soft_UART, compile-time pins)
+
+| Function | Notes |
+|---|---|
+| `Soft_UART_Init(baud)` | constant, must equal `SOFT_UART_BAUD`; sets pin directions, TX idle high |
+| `Soft_UART_Write(c)`, `Soft_UART_Write_Text(text)` (ext) | 8N1, GIE off during each byte |
+| `Soft_UART_Read(&error)` | waits up to `SOFT_UART_RX_TIMEOUT_MS` for a start bit; error = 1 on timeout/framing |
+
+## Version
+
+`EASYPIC_VERSION_STRING`, `EASYPIC_VERSION_MAJOR/MINOR/PATCH`, `EASYPIC_DEVICE_NAME`.

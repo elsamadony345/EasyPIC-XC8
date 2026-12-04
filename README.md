@@ -1,0 +1,85 @@
+# EasyPIC-XC8
+
+**mikroC-style programming for the free Microchip XC8 compiler.** Write
+`Lcd_Out(1, 1, "Hello")`, `UART1_Init(9600)`, `ADC_Read(0)`, `Delay_ms(200)` and `RB1_bit = 1`
+on a PIC16F877A, keep using MPLAB X and SimulIDE, and pay for nothing.
+
+```c
+#define _XTAL_FREQ 20000000UL
+#include "EasyPIC.h"
+
+void main(void) {
+    char txt[7];
+    int n = 0;
+    TRISB1_bit = 0;
+    Lcd_Init();
+    Lcd_Out(1, 1, "Hello EasyPIC");
+    while (1) {
+        RB1_bit = !RB1_bit;
+        IntToStr(n++, txt);
+        Lcd_Out(2, 1, txt);
+        Delay_ms(500);
+    }
+}
+```
+
+* **Header-only** - add one include path in MPLAB X. No `.c` files, nothing installed.
+* **Safe by default** - oscillator and watchdog config bits are set for you (the #1 reason
+  SimulIDE shows `Watchdog Reset`); impossible baud rates/PWM frequencies are compile errors.
+* **Your XC8 code keeps working** - `TRISB = 0; PORTB <<= 1;` is untouched.
+* **Exact mikroC dot syntax when you want it** - `#define EASYPIC_DOT_SYNTAX` for `PORTB.F1 = 1;`,
+  or translate real mikroC sources (`sbit`, `PORTB.F1` *and* `PORTB = 0xFF`) with
+  `tools/mikroc2xc8.py`. Why it's three options: [ADR 0001](docs/adr/0001-register-syntax.md).
+* **Tested on the real compiler** - XC8 v4.00, and every example's HEX run cycle-accurately
+  in gpsim ([results](docs/testing.md)).
+
+## Status (v0.3.0, PIC16F877A)
+
+| Module | API | Status |
+|---|---|---|
+| Pins & ports | `RB1_bit`, `TRISB1_bit`, `PORTB_F1`, `PORTB.F1` (dot mode), `Button()` | ✅ verified |
+| Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
+| Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |
+| Conversions | `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
+| LCD 16x2 / 20x4 (HD44780, 4-bit) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
+| UART | `UART1_Init`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
+| ADC | `ADC_Read`, `ADC_Init_Advanced` | ✅ verified |
+| PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
+| DC motor | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
+| mikroC translator | `tools/mikroc2xc8.py` | ✅ verified on `examples/mikroc_style` |
+| EEPROM (internal) | `EEPROM_Read`, `EEPROM_Write` | 🧪 host-tested, XC8 build pending |
+| SPI master (MSSP) | `SPI1_Init`, `SPI1_Init_Advanced`, `SPI1_Read`, `SPI1_Write` | 🧪 host-tested, XC8 build pending |
+| I2C master (MSSP) | `I2C1_Init`, `I2C1_Start`, `I2C1_Wr`, `I2C1_Rd`, `I2C1_Stop` ... | 🧪 host-tested, XC8 build pending |
+| Software UART (any pin) | `Soft_UART_Init`, `Soft_UART_Write`, `Soft_UART_Read` | 🧪 host-tested, XC8 build pending |
+| keypad, servo, timers | | 🗓 [plan](docs/implementation-plan.md) |
+
+"Verified" = builds with XC8 v4.00 at -O0/-O2 and passes simulation. SimulIDE and real
+hardware: please report - see [simulide-guide.md](docs/simulide-guide.md).
+
+## Start here
+
+1. [Installation](docs/installation.md) - MPLAB X project + one include path (5 minutes)
+2. [Getting started](docs/getting-started.md) - the three rules and a tour
+3. [Examples](examples) - 12 programs that build as-is
+4. [API reference](docs/api-reference.md) · [mikroC compatibility](docs/mikroc-compatibility.md)
+5. [Hardware notes](docs/hardware-notes.md) - config bits, read-modify-write, pins, motors
+6. [SimulIDE guide](docs/simulide-guide.md) - including the troubleshooting table
+
+## Repository
+
+```
+include/EasyPIC.h            the only file you include
+include/easypic/*.h          modules (types, config, delay, gpio, conversions, lcd, uart, adc, pwm, motor)
+include/devices/pic16f877a.h generated register map (tools/gen_device.py)
+examples/<name>/main.c       12 examples
+tools/                       build.sh, mac_verify.sh, probe_xc8.sh, mikroc2xc8.py, gen_device.py
+tests/feasibility            Phase 0 spikes      tests/compile   API + must-fail tests
+tests/host                   gcc + Python tests  tests/simulation gpsim harness (+ HD44780 model)
+docs/                        guides, ADR, plan, test results
+```
+
+## License
+
+MIT - see [LICENSE](LICENSE). Original code written from Microchip and Hitachi datasheets.
+Microchip XC8/MPLAB X and their headers are separate products, not included. mikroC is a
+trademark of MikroElektronika; this project only mirrors public function names.
