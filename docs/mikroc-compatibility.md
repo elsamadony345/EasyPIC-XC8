@@ -27,6 +27,8 @@ Three categories, per the project brief:
 
 ## Libraries
 
+HD44780 text output retains its command timing with a three-call internal stack ceiling.
+
 | mikroC | EasyPIC-XC8 | Category | Status |
 |---|---|---|---|
 | `Delay_ms(200)` `Delay_us(50)` | same | Exact (constant argument, like mikroC) | Verified: 200.001 ms, 1000.00x ms |

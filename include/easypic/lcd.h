@@ -73,34 +73,37 @@
 #define _LCD_SHIFT_LEFT         0x18
 #define _LCD_SHIFT_RIGHT        0x1C
 
-static void ep_lcd_nibble(unsigned char n) {
-    LCD_D4 = (n & 0x01u) ? 1 : 0;
-    LCD_D5 = (n & 0x02u) ? 1 : 0;
-    LCD_D6 = (n & 0x04u) ? 1 : 0;
-    LCD_D7 = (n & 0x08u) ? 1 : 0;
-    LCD_EN = 1;            /* E high >= 450 ns */
-    __delay_us(1);
-    LCD_EN = 0;            /* data latched on the falling edge */
-    __delay_us(1);
-}
+/* The LCD byte and initialization sequences share this inlined bus cycle. */
+#define EP_LCD_NIBBLE(value) do { \
+    unsigned char ep_nibble = (unsigned char)(value); \
+    LCD_D4 = (ep_nibble & 0x01u) != 0u; \
+    LCD_D5 = (ep_nibble & 0x02u) != 0u; \
+    LCD_D6 = (ep_nibble & 0x04u) != 0u; \
+    LCD_D7 = (ep_nibble & 0x08u) != 0u; \
+    LCD_EN = 1; Delay_us(1); \
+    LCD_EN = 0; Delay_us(1); \
+} while (0)
 
 static void ep_lcd_byte(unsigned char rs, unsigned char b) {
     LCD_RS = rs ? 1 : 0;
-    ep_lcd_nibble((unsigned char)(b >> 4));
-    ep_lcd_nibble((unsigned char)(b & 0x0Fu));
+    EP_LCD_NIBBLE((unsigned char)(b >> 4));
+    EP_LCD_NIBBLE((unsigned char)(b & 0x0Fu));
 }
 
+/* XC8 internal call depth: 1. */
 static void Lcd_Cmd(unsigned char out_char) {
     ep_lcd_byte(0, out_char);
-    if (out_char == _LCD_CLEAR || out_char == _LCD_RETURN_HOME) __delay_ms(2);
-    else __delay_us(50);
+    if (out_char == _LCD_CLEAR || out_char == _LCD_RETURN_HOME) Delay_ms(2);
+    else Delay_us(50);
 }
 
+/* XC8 internal call depth: 1. */
 static void Lcd_Chr_Cp(char out_char) {
     ep_lcd_byte(1, (unsigned char)out_char);
-    __delay_us(50);
+    Delay_us(50);
 }
 
+/* XC8 internal call depth: 2. */
 static void Lcd_Init(void) {
     LCD_RS_Direction = 0; LCD_EN_Direction = 0;
     LCD_D4_Direction = 0; LCD_D5_Direction = 0; LCD_D6_Direction = 0; LCD_D7_Direction = 0;
@@ -108,11 +111,11 @@ static void Lcd_Init(void) {
     LCD_RW_Direction = 0; LCD_RW = 0;
 #endif
     LCD_RS = 0; LCD_EN = 0;
-    __delay_ms(50);                     /* > 40 ms after VDD rises to 2.7 V */
-    ep_lcd_nibble(0x03); __delay_ms(5); /* "function set 8-bit" x3: reset by instruction */
-    ep_lcd_nibble(0x03); __delay_us(150);
-    ep_lcd_nibble(0x03); __delay_us(150);
-    ep_lcd_nibble(0x02); __delay_us(150); /* now in 4-bit mode */
+    Delay_ms(50);                     /* > 40 ms after VDD rises to 2.7 V */
+    EP_LCD_NIBBLE(0x03); Delay_ms(5); /* "function set 8-bit" x3: reset by instruction */
+    EP_LCD_NIBBLE(0x03); Delay_us(150);
+    EP_LCD_NIBBLE(0x03); Delay_us(150);
+    EP_LCD_NIBBLE(0x02); Delay_us(150); /* now in 4-bit mode */
     Lcd_Cmd(0x28);                      /* 4-bit, 2 lines, 5x8 font */
     Lcd_Cmd(_LCD_TURN_OFF);
     Lcd_Cmd(_LCD_CLEAR);
@@ -132,15 +135,18 @@ static void ep_lcd_goto(unsigned char row, unsigned char column) {
     Lcd_Cmd((unsigned char)(a + column));
 }
 
+/* XC8 internal call depth: 2. */
 static void Lcd_Out_Cp(const char *text) {
     while (*text) Lcd_Chr_Cp(*text++);
 }
 
+/* XC8 internal call depth: 3. */
 static void Lcd_Out(unsigned char row, unsigned char column, const char *text) {
     ep_lcd_goto(row, column);
     Lcd_Out_Cp(text);
 }
 
+/* XC8 internal call depth: 3. */
 static void Lcd_Chr(unsigned char row, unsigned char column, char out_char) {
     ep_lcd_goto(row, column);
     Lcd_Chr_Cp(out_char);
@@ -148,6 +154,7 @@ static void Lcd_Chr(unsigned char row, unsigned char column, char out_char) {
 
 /* EasyPIC extension: define custom character `location` (0..7) from 8 row patterns
  * (5 low bits used). Print it with Lcd_Chr_Cp(location). Cursor returns to row 1, col 1. */
+/* XC8 internal call depth: 2. */
 static void Lcd_Custom_Char(unsigned char location, const unsigned char *pattern) {
     unsigned char i;
     Lcd_Cmd((unsigned char)(0x40u | ((location & 7u) << 3)));

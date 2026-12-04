@@ -65,6 +65,8 @@ right-aligned, space padded. `Ltrim(txt)` strips leading spaces in place and ret
 
 ## LCD (mikroC Lcd library)
 
+LCD output and positioning use at most three internal calls on XC8.
+
 | Function | Notes |
 |---|---|
 | `Lcd_Init()` | 4-bit init; display on, cursor off; ~65 ms |

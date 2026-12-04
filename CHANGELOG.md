@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Reduced the deepest LCD output path to three internal calls.
+
 * Added ADC_Get_Sample for applications that initialize the converter separately.
 
 * Button now rejects a sampled contact bounce between the first and final readings.

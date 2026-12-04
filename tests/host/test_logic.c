@@ -46,6 +46,11 @@ int main(void) {
     { char b[8] = "   ";   CHECK(strcmp(Ltrim(b), "") == 0, "Ltrim all spaces -> '%s'", b); }
     CHECK(Dec2Bcd(59) == 0x59, "Dec2Bcd"); CHECK(Bcd2Dec(0x42) == 42, "Bcd2Dec");
 
+    mock_cycles = 0;
+    Lcd_Chr_Cp((char)0xA5);
+    CHECK(LCD_D4 && !LCD_D5 && LCD_D6 && !LCD_D7 && !LCD_EN && LCD_RS,
+          "LCD data transfer latches low nibble 5");
+    CHECK(mock_cycles == 270u, "LCD byte sends two 2 us pulses and waits 50 us");
     ADC_Init_Advanced(_ADC_AN0_ONLY);
     CHECK(EP_ADCON0.F0 && (EP_ADCON1.value & 0x8F) == 0x8E, "ADC enabled, right aligned, AN0");
     ADC_Init();

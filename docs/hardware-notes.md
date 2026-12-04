@@ -155,3 +155,11 @@ The ADC example connects a 10 kΩ potentiometer to AN0 and indicates the midpoin
 on RB1. XC8 reports 106/93 program words at -O0/-O2 and 11 bytes RAM at each
 level, or 79/73 words and 6 bytes above the include-only fixture. The deepest
 internal paths are ADC_Get_Sample 0, ADC_Init_Advanced 0, ADC_Init 1 and ADC_Read 2.
+
+### HD44780 character LCD
+
+The `lcd_hello` example uses 840/766 program words and 39/39 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 813/746 words and 34/34 bytes.
+
+- 1 internal calls — `Lcd_Chr_Cp`, `Lcd_Cmd`.
+- 2 internal calls — `Lcd_Custom_Char`, `Lcd_Init`, `Lcd_Out_Cp`.
+- 3 internal calls — `Lcd_Chr`, `Lcd_Out`.
