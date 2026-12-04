@@ -164,6 +164,18 @@ Connect an external pull-up to the data line. `Ow_Reset(&PORTD, 0)` returns
 restores GIE. The example addresses one externally powered DS18B20 on the bus
 and checks its scratchpad CRC before using the temperature.
 
+## Manchester link
+
+Call `Man_Send_Init()` then `Man_Send(byte)` for 500 bit/s output. The
+idle level is high. Each frame starts low for 3 ms then high for 1 ms. The
+eight bits follow MSB first, with a low-to-high mid-bit edge for one.
+`Man_Receive_Init()` sets the input and waits for the first frame, returning
+0 on success, 1 on framing error or 255 after `Man_Break()`. `Man_Synchro()`
+acquires a frame and returns its approximate half-bit length in 10 µs units
+or 255 on failure. Either call buffers the received byte. `Man_Receive(&err)`
+consumes that byte or waits for another. A break from an ISR has zero calls.
+Select each pin with `MANTXPIN` or `MANRXPIN` and its matching `_Direction`.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

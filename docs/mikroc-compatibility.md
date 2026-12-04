@@ -134,6 +134,12 @@ and is sampled at falling edges (SPI mode 1). The software clock is nominally 20
 Done for `Ow_Reset`, `Ow_Read` and `Ow_Write` at standard speed and 20 MHz.
 Select the physical line with the port and pin arguments.
 
+## Manchester link
+
+Partial. All six PIC entry points are available. EasyPIC uses its own
+500 bit/s frame marker and decodes this rate. Both endpoints should use the
+documented frame format.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

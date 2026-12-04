@@ -309,6 +309,27 @@ def sc_onewire(hexf):
 
 
 
+def sc_manchester(hexf):
+    start, half, byte = 20000, 5000, 0xa6
+    pattern = [0,0,0,1]
+    for bit in range(7, -1, -1):
+        value = (byte >> bit) & 1
+        pattern.extend([1 ^ value, value])
+    pattern.append(1)
+    frames = [(start + i * half, state) for i, state in enumerate(pattern) if not i or pattern[i-1] != state]
+    stimulus = "\n".join(["stimulus asynchronous_stimulus", "initial_state 1", "start_cycle 0",
+                   "{ " + ", ".join(f"{cy}, {v}" for cy, v in frames) + " }",
+                   "name txpeer", "end", "node rx", "attach rx portd3 txpeer"])
+    events, _ = run_gpsim(hexf, 260000, ["portb", "portd"], stimulus)
+    tx = changes([(c, int(bool(v & 4))) for c, v in series(events, "portd")])
+    origin = next((c for c, v in tx if not v and c > start), None)
+    if origin is None:
+        return False, "no echoed start marker"
+    observed = [next(v for c, v in reversed(tx) if c <= origin + i * half + half // 2)
+                for i in range(len(pattern))]
+    return series(events, "portb")[-1][1] == byte and observed == pattern, f"received and echoed 0x{byte:02x} at 500 bit/s"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -472,6 +493,7 @@ SCENARIOS = {
     "soft_i2c": sc_soft_i2c,
     "soft_spi": sc_soft_spi,
     "onewire": sc_onewire,
+    "manchester": sc_manchester,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

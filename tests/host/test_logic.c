@@ -26,6 +26,10 @@ static unsigned char wire_byte, clk_edges;
 #ifdef EP_TEST_ONEWIRE_ONLY
 static unsigned char slave_present, slave_byte, slots_read, read_active, sampled;
 #endif
+#ifdef EP_TEST_MANCHESTER_ONLY
+static unsigned char wave_mode;
+static unsigned long waveform_start;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -56,6 +60,21 @@ static void ep_test_delay_us(void) {
         EP_PORTD.F0 = (slave_byte >> slots_read) & 1u;
         ++slots_read; sampled = 1;
     } else if (!read_active) EP_PORTD.F0 = !slave_present;
+#endif
+#ifdef EP_TEST_MANCHESTER_ONLY
+    if (wave_mode == 2) { Man_Break(); wave_mode = 0; }
+    if (wave_mode == 1 || wave_mode == 3) {
+        unsigned long us = (mock_cycles - waveform_start) / 5u;
+        if (wave_mode == 3) us %= 23000;
+        if (us < 200 || us >= 20200) MANRXPIN = 1;
+        else if (us < 3200) MANRXPIN = 0;
+        else if (us < 4200) MANRXPIN = 1;
+        else {
+            unsigned half = (unsigned)(us - 4200) / 1000u;
+            unsigned bit = (0xa6u >> (7u - half / 2u)) & 1u;
+            MANRXPIN = (half & 1u) ? bit : !bit;
+        }
+    }
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -124,6 +143,20 @@ int main(void) {
     slave_byte = 0xa6; slots_read = 0; read_active = 1;
     CHECK(Ow_Read(&EP_PORTD, 0) == 0xa6 && slots_read == 8 && !EP_INTCON.F7,
           "1-Wire read bit order and disabled GIE");
+#elif defined(EP_TEST_MANCHESTER_ONLY)
+    unsigned char err;
+    Man_Send_Init(); Man_Send(0xa6);
+    CHECK(!MANTXPIN_Direction && MANTXPIN, "Manchester transmitter idle");
+    waveform_start = mock_cycles; MANRXPIN = 1; wave_mode = 1;
+    CHECK(Man_Receive_Init() == 0 && Man_Receive(&err) == 0xa6 && !err, "Manchester byte");
+    waveform_start = mock_cycles; MANRXPIN = 1;
+    unsigned char half = Man_Synchro();
+    CHECK(half >= 94 && half <= 105 && Man_Receive(&err) == 0xa6, "Manchester sync");
+    waveform_start = mock_cycles; MANRXPIN = 1; wave_mode = 3;
+    CHECK(!Man_Receive_Init() && Man_Receive(&err) == 0xa6 && Man_Receive(&err) == 0xa6 && !err,
+          "consecutive Manchester frames ending in zero");
+    wave_mode = 2; MANRXPIN = 1;
+    CHECK(Man_Receive(&err) == 0 && err == 255, "Manchester ISR cancellation");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

@@ -308,3 +308,12 @@ All three OneWire calls have one internal call at maximum. At 20 MHz, gpsim
 measured a 481 µs reset low, 5.4–5.8 µs write-one lows and 61.6–62 µs
 write-zero lows. Its sensor peer supplied a valid 25 °C scratchpad and a
 second with a corrupted CRC. Only the valid reading lit RB1. No timer is used.
+
+### Manchester link
+
+For an echo test, connect the sender's TX (default RD2) to the example's RX
+(RD3), join grounds, and monitor the example's RD2 with a logic analyzer.
+A transmitted 0xA6 appears on PORTB and is echoed at 500 bit/s. The receiver
+must already be listening. The example uses 609/540 program words and 30 RAM
+bytes. Send, Send_Init and the Break macro make zero internal calls. Receive,
+Receive_Init and Synchro each make one. The link uses no timers.
