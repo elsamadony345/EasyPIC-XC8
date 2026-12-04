@@ -291,6 +291,10 @@ Call `SPI1_Init()` then `SPI_T6963C_Config(width,height,font,address,wr,rd,cd,rs
 
 Use `TP_Init(width,height,readX,readY)` with two distinct AN channels. The two digital outputs DriveA and DriveB default to RC0 and RC1. Their direction overrides are required as a pair with both pins. ADC configuration enables the analog inputs and uses VDD/VSS. TP_Press_Detect returns 1 on contact. TP_Get_Coordinates returns 0 for a calibrated pixel and leaves both outputs intact on failure. The two corner calibration calls wait for contact and then release. Save or restore their four constants in left, right, bottom, top order. Either axis can run backwards.
 
+## MCP2515 CAN over SPI
+
+Call SPI1_Init, then CANSPIInitialize(SJW,BRP,PHSEG1,PHSEG2,PROPSEG,flags). Timing arguments are counts starting at one. At 16 MHz MCP2515 oscillator, (1,2,3,3,1) gives 500 kbit/s. Mode changes requesting a wait have a bounded poll. Program masks, filters and timing in configuration mode. CANSPIWrite returns 255 when it queues a frame. CANSPIRead returns 255 when it consumes one; provide an eight-byte receive buffer. Flags use the PIC 7.x bit conventions.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

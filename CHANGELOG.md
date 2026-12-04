@@ -44,6 +44,8 @@
 
 * Added two-axis resistive touch sensing and corner calibration.
 
+* Added MCP2515 CAN frames, masks, filters and timing over hardware SPI.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

@@ -10,6 +10,12 @@
 static unsigned int ep_test_touch_adc(unsigned char channel);
 #define EP_TP_SAMPLE ep_test_touch_adc
 #endif
+#ifdef EP_TEST_CANSPI_ONLY
+static unsigned char can_phase;
+static unsigned char can_spi_byte(unsigned char value);
+#define EP_CAN_BEGIN() do { CanSpi_CS=0; can_phase=0; } while(0)
+#define EP_SPI_CLOCK(b) do { EP_SSPBUF.value=can_spi_byte(b); } while(0)
+#endif
 static void ep_test_delay_us(void);
 #define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
 #include <math.h>
@@ -98,6 +104,22 @@ static unsigned int ep_test_touch_adc(unsigned char ch) {
     if (DriveB) return ch == 1 ? tp_test_y : 0;
     if (tp_wait_release) { --tp_wait_release; return 1023; }
     return tp_presence;
+}
+#endif
+#ifdef EP_TEST_CANSPI_ONLY
+static unsigned char can_regs[128],can_addr,can_op,can_mask;
+static unsigned char can_spi_byte(unsigned char v) {
+    unsigned char index=can_phase++;
+    if (!index) can_op=v;
+    else if (index==1) can_addr=v;
+    else if (can_op==3) return can_regs[can_addr++];
+    else if (can_op==2) can_regs[can_addr++]=v;
+    else if (index==2) can_mask=v;
+    else {
+        can_regs[can_addr]=(can_regs[can_addr]&~can_mask) | (v&can_mask);
+        if (can_addr==0x0f) can_regs[0x0e]=can_regs[0x0f];
+    }
+    return 0;
 }
 #endif
 static unsigned char cancel_once;
@@ -421,6 +443,20 @@ int main(void) {
     TP_Set_Calibration_Consts(900,100,180,820);
     tp_test_x=100; tp_test_y=180;
     CHECK(!TP_Get_Coordinates(&x,&y) && x==100 && y==50,"inverted axes and inclusive edge");
+#elif defined(EP_TEST_CANSPI_ONLY)
+    unsigned char payload[8]={0x11,0x22},len,flags;
+    unsigned long id;
+    CANSPIInitialize(1,2,3,3,1,_CANSPI_CONFIG_DEFAULT);
+    CHECK(can_regs[0x2a]==1 && can_regs[0x29]==0x90 && can_regs[0x28]==0x42 && !CANSPIGetOperationMode(),"MCP2515 normal mode and bit timing");
+    CHECK(CANSPIWrite(0x321,payload,2,_CANSPI_TX_STD_FRAME) && can_regs[0x31]==0x64 &&
+          can_regs[0x32]==0x20 && can_regs[0x35]==2 && can_regs[0x37]==0x22,"standard frame encoding");
+    CHECK(CANSPIWrite(0x1abcde1,0,4,_CANSPI_TX_XTD_FRAME & _CANSPI_TX_RTR_FRAME) &&
+          (can_regs[0x42]&8) && can_regs[0x45]==0x44,"second TX buffer for extended RTR");
+    memcpy(can_regs+0x71,can_regs+0x41,5); can_regs[0x70]=8; can_regs[0x2c]=2; can_regs[0x2d]=0x80;
+    CHECK(CANSPIRead(&id,payload,&len,&flags) && id==0x1abcde1 && len==4 && flags==0xe8 &&
+          !can_regs[0x2c] && !can_regs[0x2d],"RTR, rollover and overflow on receive");
+    can_regs[0x50]=8; CHECK(!CANSPIWrite(0x1,payload,1,255) && !CANSPIRead(&id,payload,&len,&flags),"full TX and empty RX");
+    CANSPISetFilter(3,0x321,_CANSPI_CONFIG_STD_MSG); CHECK(can_regs[0x10]==0x64 && can_regs[0x11]==0x20,"filter register bank");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

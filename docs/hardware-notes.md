@@ -476,3 +476,15 @@ The example uses 1893/1759 words and 121/121 RAM bytes at -O0/-O2.
 1 internal call for `axis`, `init`, `pressed`, `scale`.
 
 2 internal calls for `calibrate`, `coordinates`.
+
+### MCP2515 CAN over SPI
+
+Wire RC3/RC4/RC5 to SCK/SO/SI, RC0 to CS and RC2 to active-low RESET. Match the voltage levels and fit the MCP2515 oscillator. With a 16 MHz crystal the example configures 500 kbit/s and uses internal loopback. RB0 lights after receiving ID 0x321 and its two-byte payload. The gpsim check decoded the timing registers and transmit request. The external CAN bus and arbitration need a transceiver and physical testing.
+
+The example uses 2752/2374 words and 139/137 RAM bytes at -O0/-O2.
+
+0 internal calls for `pack`, `reg`.
+
+1 internal call for `filter`, `mode`, `receive`, `send`, `timing`.
+
+2 internal calls for `init`.

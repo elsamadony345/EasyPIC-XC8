@@ -201,6 +201,10 @@ Partial. The MCP23S17 version supports the ordinary T6963C text, drawing and ima
 
 Done for the eight PIC touch-panel calls using the transistor-based controller. Calibration and thresholds use native 10-bit ADC counts (0–1023). The default threshold is 975, equivalent to 3900 on a 12-bit ADC.
 
+## MCP2515 CAN over SPI
+
+Done for the eight public MCP2515 calls. Normal, listen-only, configuration, sleep and loopback modes, both identifier sizes and remote frames are supported. The controller and oscillator are external.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

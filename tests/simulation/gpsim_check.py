@@ -541,6 +541,22 @@ def sc_touch_panel(hexf):
     return ok, f"fixed ADC nodes, first coordinate {coords[:2]}, both electrode drive phases {1 in drives and 2 in drives}"
 
 
+def sc_canspi(hexf):
+    events, _ = run_gpsim(hexf, 750000, ["portc","sspbuf"])
+    transactions, frame = [], []
+    selected = False
+    for _, reg, value in events:
+        if reg == "portc":
+            active = not (value & 1)
+            if selected and not active:
+                transactions.append(frame); frame = []
+            selected = active
+        elif selected: frame.append(value)
+    expected = [2,0x31,0x64,0x20,0,0,2,0x50,0x49]
+    timing = [2,0x2a,1] in transactions and [2,0x29,0x90] in transactions
+    return timing and expected in transactions and [2,0x30,11] in transactions, "MCP2515 timing, ID 0x321, DLC 2, PI payload and TXREQ on SPI"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -717,6 +733,7 @@ SCENARIOS = {
     "spi_glcd": sc_spi_glcd,
     "spi_t6963c": sc_spi_t6963c,
     "touch_panel": sc_touch_panel,
+    "canspi": sc_canspi,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
