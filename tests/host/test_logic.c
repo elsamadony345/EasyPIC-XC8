@@ -100,6 +100,17 @@ int main(void) {
         CHECK(!out[0], "empty UART marker returns without consuming input");
     }
 
+    {
+        char out[64];
+        int n = sprintf(out, "%06d %u %x %04X %3c %4s %%", -42, 65535u, 0xcafeu, 10u, 'Q', "Z");
+        CHECK(!strcmp(out, "-00042 65535 cafe 000A   Q    Z %") && n == (int)strlen(out),
+              "integer formats, padding and return count: %s", out);
+        CHECK(sprintl(out, "%ld,%lu", -2147483647L - 1L, 4294967295UL) == 22 &&
+              !strcmp(out, "-2147483648,4294967295"), "long limits: %s", out);
+        CHECK(sprinti(out, "%cX", 0) == 2 && !out[0] && out[1] == 'X' && !out[2], "NUL character");
+        CHECK(sprinti(out, "%3q%") == 4 && !strcmp(out, "%3q%"), "literal unsupported format");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

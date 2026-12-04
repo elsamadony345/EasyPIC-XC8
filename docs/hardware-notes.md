@@ -192,3 +192,9 @@ The `conversions` example uses 1892/1697 program words and 135/135 RAM bytes at 
 - 0 internal calls — `Ltrim`, `Rtrim`.
 - 1 internal calls — `Bcd2Dec`, `Bcd2Dec16`, `ByteToHex`, `Dec2Bcd`, `Dec2Bcd16`, `FloatToStr`, `IntToHex`, `LongIntToHex`, `LongWordToHex`, `ShortToHex`, `WordToHex`.
 - 2 internal calls — `ByteToStr`, `IntToStr`, `IntToStrWithZeros`, `LongIntToStrWithZeros`, `LongToStr`, `LongWordToStr`, `LongWordToStrWithZeros`, `ShortToStr`, `StrToInt`, `StrToWord`, `WordToStr`, `WordToStrWithZeros`.
+
+### Integer Sprint formatting
+
+The `sprint` example uses 1327/1165 program words and 116/116 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 1300/1145 words and 111/111 bytes.
+
+- 1 internal calls — `ep_sprint`.

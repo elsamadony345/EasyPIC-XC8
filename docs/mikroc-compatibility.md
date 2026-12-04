@@ -49,6 +49,7 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | `Button(&PORTB, 0, 20, 0)` | samples the full debounce period, returns 255/0 | Exact | Verified |
 | `ByteToStr` `ShortToStr` `WordToStr` `IntToStr` `LongToStr` `LongWordToStr` | same widths, right-aligned | Exact | Host-tested (17 cases) + Verified on LCD |
 | `Ltrim` `Dec2Bcd` `Bcd2Dec` | same | Exact | Host-tested |
+| `sprintf`, `sprinti`, `sprintl` | Integer formats, width and zero-padding | Partial | Host and simulated XC8 output |
 | Conversions — decimal, zero padding, hex, trimming, 8/16-bit BCD, `FloatToStr` | All catalog routines; decimal parser aliases included | Done | Host and XC8; sample output simulated |
 | `Lcd_Init` `Lcd_Out` `Lcd_Out_Cp` `Lcd_Chr` `Lcd_Chr_Cp` `Lcd_Cmd` + `_LCD_*` | same | Exact | Verified (HD44780 model) |
 | LCD pin `sbit` block | `#define` block | Close (Exact via translator) | Verified |

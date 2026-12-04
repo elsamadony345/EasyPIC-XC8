@@ -79,6 +79,16 @@ value to seven significant decimal digits and strips trailing fractional zeros.
 Exponents below −4 or above 6 use scientific notation. Return codes are 0 for
 finite values, 1 for positive infinity, 2 for negative infinity and 3 for NaN.
 
+## Sprint
+
+`sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
+The return value counts output bytes before the final terminator. The caller
+provides storage. Formats are `%d %u %x %X %c %s %ld %lu` and `%%`. Decimal
+width right-aligns results. A leading zero pads numbers after the sign. Strings
+and characters accept space padding. Unsupported directives are emitted literally.
+Include `<stdio.h>` in either order. On the PIC, use an int/unsigned int for
+the 16-bit formats and a long/unsigned long for the 32-bit formats.
+
 ## LCD (mikroC Lcd library)
 
 LCD output and positioning use at most three internal calls on XC8.
