@@ -269,3 +269,12 @@ and row 4 column 4 gives 16. The example uses 299/280 program words at
 -O0/-O2 and 10 RAM bytes at both. Init and Press use zero internal calls and
 Click uses one. Scanning uses no timer. Without isolation diodes, a three-key
 combination can connect an extra row and column electrically.
+
+### Sound
+
+Connect RB1 to the logic input of a passive piezo driver and join grounds.
+The example plays 1 kHz for 100 ms with 500 ms of silence between tones.
+At 20 MHz gpsim recorded 100 pulses per burst and periods of 5023/4946
+instruction cycles at -O0/-O2 (995/1011 Hz). The example uses 1093/988
+program words and 57 RAM bytes. Init and Play each use one internal call
+at maximum. Sound uses no hardware timer. RA4 needs an external pull-up.

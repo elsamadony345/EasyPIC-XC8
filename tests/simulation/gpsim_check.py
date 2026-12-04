@@ -226,6 +226,18 @@ def sc_keypad(hexf):
     sampled = [v for _, v in series(events, "portb")]
     return len(sampled) > 3 and sampled[-3:] == [7, 7, 7], f"row 2 column 3 gives {sampled[-3:]}"
 
+def sc_sound(hexf):
+    events, _ = run_gpsim(hexf, 1100000, ["portb"])
+    edges = changes([(c, v & 2) for c, v in series(events, "portb")])
+    rises = [c for c, high in edges if high]
+    falls = [c for c, high in edges if not high and rises and c > rises[0]]
+    periods = [b - a for a, b in zip(rises, rises[1:])]
+    widths = [fall - rise for rise, fall in zip(rises, falls)]
+    ok = (len(rises) == len(falls) == 100 and all(4850 <= p <= 5150 for p in periods)
+          and all(2375 <= width <= 2625 for width in widths))
+    return ok, (f"{len(rises)} pulses, period {min(periods, default=0)}..{max(periods, default=0)}"
+                f" cycles, high {min(widths, default=0)}..{max(widths, default=0)}")
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -385,6 +397,7 @@ SCENARIOS = {
     "trigonometry": sc_trigonometry,
     "time": sc_time,
     "keypad": sc_keypad,
+    "sound": sc_sound,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

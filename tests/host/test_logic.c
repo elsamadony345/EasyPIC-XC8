@@ -193,6 +193,18 @@ int main(void) {
         CHECK(Time_dateToEpoch(&t) == -1, "reject second before epoch range");
     }
 
+    {
+        EP_TRISB.value = 0xffu;
+        EP_PORTB.value = 0xa6u;
+        Sound_Init(&EP_PORTB, 1);
+        CHECK(EP_TRISB.value == 0xfdu && EP_PORTB.value == 0xa4u, "sound pin and neighbor preservation");
+        unsigned long start = mock_cycles;
+        Sound_Play(0, 100); Sound_Play(1000, 0);
+        CHECK(mock_cycles == start, "zero pitch and duration are silent");
+        Sound_Play(1000, 10);
+        CHECK(mock_cycles > start && EP_PORTB.value == 0xa4u, "sound pulses end low");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

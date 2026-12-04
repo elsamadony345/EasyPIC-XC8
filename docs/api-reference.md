@@ -130,6 +130,14 @@ and release and returns the first detected key. Set `KEYPAD_PORT` to PORTB,
 PORTC or PORTD above the include. PORTD is the default. Connect rows to bits
 0–3 and columns to bits 4–7, with a 10 kΩ pull-up per column.
 
+## Sound
+
+`Sound_Init(&PORTB, 1)` selects RB1. `Sound_Play(hz, duration_ms)` blocks
+while emitting a square wave and leaves the pin low. Zero frequency or
+duration produces silence. The frequency saturates at Fosc/2048 (9765 Hz at
+20 MHz). Duration is rounded to whole periods of the resulting frequency. Configure
+analog-capable pins for digital I/O first. Interrupt activity stretches pulses.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
