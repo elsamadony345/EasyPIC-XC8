@@ -102,6 +102,7 @@
 #include "easypic/r307.h"
 #include "easypic/hcsr04.h"
 #include "easypic/servo.h"
+#include "easypic/dfplayer.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS
 #pragma warning pop

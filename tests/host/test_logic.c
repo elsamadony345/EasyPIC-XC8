@@ -6,6 +6,9 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_DFPLAYER_ONLY
+#define DF_QSIZE 16
+#endif
 #ifdef EP_TEST_SERVO_ONLY
 #define SERVO_COUNT 2
 #endif
@@ -355,7 +358,23 @@ static void sensor_write(unsigned char value) {
 #endif
 
 int main(void) {
-#ifdef EP_TEST_SERVO_ONLY
+#ifdef EP_TEST_DFPLAYER_ONLY
+    unsigned char frame[10], expected[] = {0x7e,0xff,6,0x12,0,1,2,0xfe,0xe6,0xef};
+    EP_PIR1.F4 = 1;
+    DF_Init(31);
+    CHECK(EP_SPBRG.value == 129 && !ep_df_state.count && ep_df_state.queue[3] == 6 &&
+          ep_df_state.queue[6] == 30, "9600, capped volume and boot flush");
+    DF_PlayMp3Folder(258); DF_PlayTrack(5);
+    CHECK(ep_df_state.count == 10, "drop whole command when space is short");
+    EP_PIR1.F4 = 0; DF_Task();
+    CHECK(ep_df_state.count == 10, "busy UART never blocks or consumes a byte");
+    EP_PIR1.F4 = 1;
+    for (unsigned int i=0; i<10; ++i) { DF_Task(); frame[i] = EP_TXREG.value; }
+    CHECK(!memcmp(frame, expected, 10), "folder frame, full-width number and checksum across wrap");
+    DF_PlayTrack(513);
+    for (unsigned int i=0; i<10; ++i) { DF_Task(); frame[i] = EP_TXREG.value; }
+    CHECK(frame[3] == 3 && frame[5] == 2 && frame[6] == 1, "copy-order playback");
+#elif defined(EP_TEST_SERVO_ONLY)
     EP_INTCON.F7 = 0;
     Servo_Init();
     CHECK(EP_T1CON.value == 1 && EP_PIE1.F0 && EP_INTCON.F6 && !EP_INTCON.F7 &&

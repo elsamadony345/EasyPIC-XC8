@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added the DFPlayer Mini transmit queue and numbered MP3-folder playback (command 0x12).
+
 * Added a Timer1 servo scheduler with two configurable outputs and a zero-call ISR.
 
 * Added one- to four-channel HC-SR04 ranging, floor calibration and presence filtering.

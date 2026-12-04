@@ -360,3 +360,7 @@ The `Sonar_*` functions measure pulse width with Timer0 and implement floor-rela
 ## Timer1 servo extension
 
 The `Servo_*` functions and `SERVO_ISR()` schedule RC servo pulses independently of the CCP/PWM modules.
+
+## DFPlayer Mini extension
+
+The `DF_*` operations send DFPlayer UART commands, including both global-index and named MP3-folder playback.

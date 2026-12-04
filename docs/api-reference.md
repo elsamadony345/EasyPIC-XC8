@@ -525,3 +525,22 @@ Set `SERVO_COUNT` to 1 (default) or 2. Outputs default to RB0 and RB1.
 To reroute one, define `SERVO_PIN1` and `SERVO_PIN1_Direction` together
 (or the matching pair ending in 2). Configure remapped analog pins as
 digital first. The driver accepts oscillator frequencies from 1 to 20 MHz.
+
+## DFPlayer Mini
+
+`DF_Init(volume)` starts UART1 at 9600 8N1, clears the queue, waits 1 s
+for module boot, sends volume (0–30), and allows 100 ms for settling.
+`DF_SIMULATION` shortens these delays to 50 and 10 ms.
+
+- `DF_PlayMp3Folder(n)` queues instruction 0x12. File 1 is
+  `/MP3/0001.mp3`, file 2 is `/MP3/0002.mp3`, and so on.
+  `DF_PlayTrack(n)` queues instruction 0x03 using the card's copy order.
+- `DF_SetVolume(v)` limits values to 30. `DF_Frame(cmd,hi,lo)` queues a
+  complete check-summed command. With fewer than ten free bytes the
+  whole command is dropped. `DF_Push(b)` enqueues one raw byte if space permits.
+- Call `DF_Task()` frequently from foreground code. It sends at most one
+  byte when TXREG is ready. `DF_Flush()` blocks until all software-queued
+  bytes have reached TXREG. `UART1_Tx_Idle()` indicates wire completion.
+
+Define `DF_QSIZE` as 16, 32 or 64 bytes (default 64). All queue operations
+use a single foreground producer/consumer context. The driver only transmits.

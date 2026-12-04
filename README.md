@@ -43,6 +43,7 @@ void main(void) {
 | R307 fingerprint sensor (extension) | `fp_init`, `fp_enroll`, `fp_identify`, `fp_delete`, packet access | UART1 at 57600 8N1 |
 | HC-SR04 sonar (extension) | `Sonar_Init`, `Sonar_ReadMM`, `Sonar_Calibrate`, `Sonar_Update`, `Sonar_Present`, `Sonar_FloorMM` | 1–4 sensors on Timer0 |
 | Timer1 servo (extension) | `Servo_Init`, `Servo_Set_us`, `SERVO_ISR` | 1–2 independent 50 Hz outputs |
+| DFPlayer Mini (extension) | `DF_Init`, `DF_Task`, `DF_PlayMp3Folder`, `DF_PlayTrack`, volume and frame access | Queued UART1 audio commands |
 | Pins & ports | `RB1_bit`, `TRISB1_bit`, `PORTB_F1`, `PORTB.F1` (dot mode), `Button()` | XC8 + gpsim, including contact bounce |
 | Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |

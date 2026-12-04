@@ -666,3 +666,22 @@ The frame flag is a field read. State costs 6 bytes for one channel or 8
 for two. In gpsim the pulses lasted 1.018 and 2.018–2.019 ms with a
 20.063–20.066 ms period. Software interrupt latency adds to the scheduled
 timer intervals. Physical testing is pending.
+
+### DFPlayer Mini
+
+Wire RC6/TX through 1 kΩ to DFPlayer RX and join PIC and player grounds.
+Supply the player at its specified voltage, connect a suitable speaker to
+SPK1/SPK2 and insert a FAT-formatted card containing `/MP3/0001.mp3`.
+After startup the example sets volume 18 and plays that file once.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
+|---|---:|---:|
+| Default 64-byte queue example | 1308/1264 | 144/144 |
+| All APIs, 32-byte queue | 1369/1328 | 112/112 |
+
+The driver reserves the queue size plus three bytes when used. Internal
+depths at both levels are 0 for `DF_Push` and `DF_Task`, 1 for `DF_Frame`
+and `DF_Flush`, 2 for `DF_PlayTrack`, `DF_PlayMp3Folder` and `DF_SetVolume`,
+and 3 for `DF_Init`. gpsim decoded the complete volume and 0x12 frames.
+Host tests checked ring wrap, full-queue frame rejection and 16-bit track
+numbers. Physical playback testing is pending.

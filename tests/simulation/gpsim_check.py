@@ -602,6 +602,13 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_dfplayer(hexf):
+    ev, _ = run_gpsim(hexf, 5800000, ["txreg"])
+    tx = bytes(v for _, v in series(ev, "txreg"))
+    wanted = bytes.fromhex("7e ff 06 06 00 00 12 fe e3 ef 7e ff 06 12 00 00 01 fe e8 ef")
+    return tx == wanted, f"volume 18 and /MP3/0001.mp3: {tx.hex(' ')}"
+
+
 def sc_servo(hexf):
     ev, _ = run_gpsim(hexf, 370000, ["portb"])
     results = []
@@ -869,6 +876,7 @@ SCENARIOS = {
     "r307": sc_r307,
     "hcsr04": sc_hcsr04,
     "servo": sc_servo,
+    "dfplayer": sc_dfplayer,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
