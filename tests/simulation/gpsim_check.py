@@ -350,6 +350,28 @@ def sc_ps2(hexf):
     return out == b"Aa", f"Shift/make/break/parity sequence produced {out!r}"
 
 
+def sc_rs485(hexf):
+    def frame(header):
+        body = [7, header, 0x41]
+        crc = 0
+        for byte in body:
+            crc ^= byte
+            for _ in range(8):
+                crc = ((crc << 1) ^ (7 if crc & 128 else 0)) & 255
+        escaped = []
+        for byte in [*body, crc]:
+            escaped.extend([0x7d, byte ^ 0x20] if byte in (0x7d,0x96,0xa9) else [byte])
+        return [0x96, *escaped, 0xa9]
+    mid = "\n".join(f"break c {9000 + i*6500}\nrun\nU1.tx = {byte}" for i, byte in enumerate(frame(1)))
+    events, _ = run_gpsim(hexf, 120000, ["txreg","portd"], uart_peer(), mid)
+    out = series(events,"txreg")
+    direction = changes([(c, bool(v & 4)) for c, v in series(events,"portd")])
+    ok = [v for _,v in out] == frame(0x81) and len(direction) == 3 and direction[-2][1]
+    if ok:
+        ok = direction[-2][0] < out[0][0] and not direction[-1][1] and direction[-1][0] - out[-1][0] >= 5100
+    return bool(ok), f"echo bytes {[v for _,v in out]}, DE transitions {direction}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -515,6 +537,7 @@ SCENARIOS = {
     "onewire": sc_onewire,
     "manchester": sc_manchester,
     "ps2": sc_ps2,
+    "rs485": sc_rs485,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

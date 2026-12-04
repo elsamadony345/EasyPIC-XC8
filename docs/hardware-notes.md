@@ -327,3 +327,13 @@ Shift and pressing A prints `a`. gpsim reproduced those events and rejected
 a bad-parity frame at both optimization levels. The example uses 1291/1142
 program words and 46 RAM bytes. Config uses zero internal calls and Key_Read
 uses two. The driver uses no timer.
+
+### RS-485
+
+Connect the transceiver DI to RC6, RO to RC7 and tied DE/active-low RE to
+RD2. Connect the A/B pair and a ground reference to a second compatible
+RS-485 node. Terminate the pair at its ends. At 9600 8N1 the example at
+address 7 echoes a received payload. gpsim sent one byte and observed the
+reply plus DE remaining asserted through the final stop bit. The example
+uses 1059/925 words and 63 RAM bytes. Master and slave Init use zero
+internal calls, Send and Receive each use two. UART1 is the only peripheral.

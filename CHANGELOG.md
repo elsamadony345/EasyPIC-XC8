@@ -22,6 +22,8 @@
 
 * Added scan-set-2 PS/2 keyboard reception.
 
+* Added addressed half-duplex RS-485 master and slave messaging.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

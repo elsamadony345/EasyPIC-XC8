@@ -185,6 +185,20 @@ key codes, including Enter 13, Shift 21 and arrows 30–33. Pressed is 1 for
 make and 0 for break. Parity errors and incomplete frames deliver no event.
 Select `PS2_Data`, `PS2_Clock` and both `_Direction` settings before inclusion.
 
+## RS-485
+
+Initialize UART1 with the desired baud rate, then call `RS485Master_Init()`
+or `RS485Slave_Init(address)`. Tie DE and active-low RE together on the
+transceiver. Choose `RS485_rxtx_pin` and `RS485_rxtx_pin_direction` above
+the include. Master_Send(data,n,address) and Slave_Send(data,n) send 0–3 bytes.
+Call the corresponding Receive(buffer) frequently. A slave needs 6 bytes, a
+master 7. Offsets 0–2 hold payload, 3 length, 4 receipt (255), 5 error (255)
+and 6 the replying slave address for a master. Clear the flags after use.
+Broadcast address 50 reaches all slaves except addresses 150 and 169.
+On the wire, delimit with 96/A9 hex and escape 96/A9/7D as 7D followed by
+the byte XOR 20 hex. The body is slave address, length (bit 7 for replies),
+payload, and CRC-8 with polynomial 07 and initial value zero.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

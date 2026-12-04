@@ -171,6 +171,24 @@ int main(void) {
     for (unsigned i=0; i<7; ++i) CHECK(!EP_KEY(pause[i]), "Pause sequence prefix");
     CHECK(EP_KEY(pause[7]) && key==24 && special && down, "Pause");
     #undef EP_KEY
+#elif defined(EP_TEST_RS485_ONLY)
+    unsigned char out[7] = {0};
+    RS485Slave_Init(7);
+    CHECK(!RS485_rxtx_pin && !RS485_rxtx_pin_direction, "RS485 receive direction");
+    EP_PIR1.F5 = 1;
+    #define EP_FEED(v) do { EP_RCREG.value = (v); RS485Slave_Receive(out); } while (0)
+    EP_FEED(0x96); EP_FEED(8); EP_FEED(0); EP_FEED(ep_rs_crc(ep_rs_crc(0,8),0)); EP_FEED(0xa9);
+    CHECK(!out[4] && !out[5], "ignore another slave address");
+    EP_FEED(0x96); EP_FEED(50); EP_FEED(1); EP_FEED(0x7d); EP_FEED(0xb6);
+    EP_FEED(ep_rs_crc(ep_rs_crc(ep_rs_crc(0,50),1),0x96)); EP_FEED(0xa9);
+    CHECK(out[4] == 255 && out[3] == 1 && out[0] == 0x96, "broadcast and escaped data");
+    out[4] = 0;
+    EP_FEED(0x96); EP_FEED(7); EP_FEED(0); EP_FEED(0); EP_FEED(0xa9);
+    CHECK(out[5] == 255 && !out[4], "bad CRC");
+    EP_FEED(0x96); EP_FEED(2); EP_FEED(0x96); EP_FEED(7); EP_FEED(0);
+    EP_FEED(ep_rs_crc(ep_rs_crc(0,7),0)); EP_FEED(0xa9);
+    CHECK(out[4] == 255 && !out[3], "resync and zero-length frame");
+    #undef EP_FEED
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");
