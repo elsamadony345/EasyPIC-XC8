@@ -422,3 +422,17 @@ The example uses 1690/1625 words and 77/77 RAM bytes at -O0/-O2.
 2 internal calls for `chr`, `text`.
 
 3 internal calls for `config`.
+
+### SPI HD44780 (8-bit)
+
+Wire RC3/RC4/RC5 to MCP23S17 SCK/SO/SI, RB0 to CS and RB1 to RESET. Ground A0–A2 and LCD RW. Connect GPB0–GPB7 to D0–D7, GPA2 to RS and GPA4 to E. The example shows PIC on row 2 at column 3. gpsim decoded the enable strobes and all three characters. No timer is used.
+
+The example uses 1505/1440 words and 71/71 RAM bytes at -O0/-O2.
+
+0 internal calls for `position`.
+
+1 internal call for `send`.
+
+2 internal calls for `chr`, `text`.
+
+3 internal calls for `config`.

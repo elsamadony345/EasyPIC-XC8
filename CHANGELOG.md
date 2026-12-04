@@ -36,6 +36,8 @@
 
 * Added SPI HD44780 (4-bit) commands and positioned text over MCP23S17.
 
+* Added SPI HD44780 (8-bit) commands and positioned text over MCP23S17.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

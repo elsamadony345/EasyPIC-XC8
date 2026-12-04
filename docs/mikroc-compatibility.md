@@ -185,6 +185,10 @@ Initialization follows the register sequence in Epson X42A-A-002-04 §15.
 
 Done. All six 7.x SPI_Lcd routines use the MCP23S17 and HD44780.
 
+## SPI HD44780 (8-bit)
+
+Done. All six 7.x SPI_Lcd8 routines use the MCP23S17 and HD44780.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

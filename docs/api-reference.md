@@ -275,6 +275,10 @@ rounded rectangles, boxes and circles use pixels and colors 0/1/2.
 
 Initialize SPI1, then call `SPI_Lcd_Config(address)` with the MCP23S17 address (0–7). Config resets the expander. Connect D4–D7 to GPB4–GPB7, RS to GPB2 and E to GPB3, with RW grounded. Out and Chr use one-based row and column coordinates. Out_Cp and Chr_Cp write at the current cursor. Cmd accepts the standard `_LCD_*` commands. Set `LCD_COLUMNS` for the offsets of rows 3 and 4.
 
+## SPI HD44780 (8-bit)
+
+Initialize SPI1, then call `SPI_Lcd8_Config(address)` with the MCP23S17 address (0–7). Config resets the expander. Connect D0–D7 to GPB0–GPB7, RS to GPA2 and E to GPA4, with RW grounded. Out and Chr use one-based row and column coordinates. Out_Cp and Chr_Cp write at the current cursor. Cmd accepts the standard `_LCD_*` commands. Set `LCD_COLUMNS` for the offsets of rows 3 and 4.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

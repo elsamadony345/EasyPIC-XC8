@@ -18,7 +18,7 @@ static void ep_test_delay_us(void);
 static void ep_test_flash_cycle(void);
 #define EP_MOCK_NOP() ep_test_flash_cycle()
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY)
 static unsigned char ep_test_exp_spi(unsigned char byte);
 #define EP_SPI_CLOCK(byte) do { EP_SSPBUF.value = ep_test_exp_spi(byte); } while (0)
 #endif
@@ -57,7 +57,7 @@ static void ep_test_flash_cycle(void) {
     }
 }
 #endif
-#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY)
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY) || defined(EP_TEST_SPI_LCD8_ONLY)
 static unsigned char exp_bytes[64], exp_count;
 static unsigned char exp_regs[32], exp_index, exp_op, exp_reg, exp_bad_cs;
 static unsigned char ep_test_exp_spi(unsigned char byte) {
@@ -365,6 +365,14 @@ int main(void) {
           exp_bytes[14] == 0x28 && exp_bytes[23] == 0x4c && exp_bytes[32] == 0x1c,
           "4-bit cursor address and character nibbles");
     CHECK(exp_regs[1] == 3 && exp_regs[0x15] == 0x14, "4-bit directions and idle enable");
+#elif defined(EP_TEST_SPI_LCD8_ONLY)
+    SPI_Lcd8_Config(3);
+    CHECK(ep_spi_lcd8_address == 3 && !exp_bad_cs, "SPI display chip select and address");
+    exp_count = 0;
+    SPI_Lcd8_Chr(2, 3, 'A');
+    CHECK(exp_count == 24 && exp_bytes[0] == 0x46 && exp_bytes[5] == 0xc2 &&
+          exp_bytes[17] == 'A' && exp_bytes[20] == 0x14, "8-bit cursor address, data and enable");
+    CHECK(exp_regs[0] == 0xeb && exp_regs[1] == 0, "8-bit output directions");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

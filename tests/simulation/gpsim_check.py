@@ -465,6 +465,21 @@ def sc_spi_lcd(hexf):
     return ok, f"HD44780 cursor and PIC bytes {output[-4:]}"
 
 
+def sc_spi_lcd8(hexf):
+    events, _ = run_gpsim(hexf, 750000, ["sspbuf"])
+    transfers = [v for _, v in series(events, "sspbuf")]
+    writes = [transfers[i+1:i+3] for i in range(0, len(transfers)-2, 3)
+              if transfers[i] == 0x40]
+    data = 0
+    output = []
+    for reg, value in writes:
+        if reg == 0x15: data = value
+        if reg == 0x14 and value & 16: output.append((data, bool(value & 4)))
+    reset = output[:4] == [(0x30,False)]*3 + [(0x38,False)]
+    ok = reset and output[-4:] == [(0xc2,False),(80,True),(73,True),(67,True)]
+    return ok, f"HD44780 cursor and PIC bytes {output[-4:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -637,6 +652,7 @@ SCENARIOS = {
     "t6963c": sc_t6963c,
     "s1d13700": sc_s1d13700,
     "spi_lcd": sc_spi_lcd,
+    "spi_lcd8": sc_spi_lcd8,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
