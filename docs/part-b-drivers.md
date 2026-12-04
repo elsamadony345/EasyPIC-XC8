@@ -125,3 +125,27 @@ drivers. [Core library depths and math mappings](release-0.5.0.md)
 Physical acceptance remains open for the two boards, including logic-level
 measurements, servo endpoints, empty-floor calibration, actual audio playback
 and EEPROM persistence. The bench procedures above describe each driver check.
+
+## Clean-tag verification
+
+A fresh detached checkout of `v0.6.0` (`8d0a624`) passed
+`bash tools/mac_verify.sh` with XC8 4.00 and PIC16Fxxx_DFP 1.8.167.
+The verifier reported **508/508, ALL XC8 CHECKS AS EXPECTED**. Each
+optimization level covered 61 examples, 181 compile fixtures and 12 feasibility
+probes. Examples and compile fixtures produced zero warnings. The feasibility
+probes emitted their expected compiler diagnostics. Host checks passed 332/332,
+translator tests 14/14, and gpsim passed all 61 scenarios at each optimization
+level. The checkout had a clean Git status before and after verification.
+
+Building parking commit `d715289` against that checkout reproduced the size and
+stack table above. As an independent check of the build flags, a ten-call fixture
+failed with XC8 error 1393 under `-Werror=1393`.
+
+- In gpsim, both Board 1 images sent the missing-RC522 and missing-R307 reports
+  followed by the zero-user startup frame on RD7. Board 2 received injected link
+  frames on RC7. Its LCD showed the startup and access-denied screens, all 18
+  admin messages and the unknown-status fallback. Both Board 2 images sent
+  `7E FF 06 12 00 00 02 FE E7 EF` for the denied track.
+- A host AT24C256 model checked the parking record layout, restoration of the
+  log index after restart, rollover after record 4096, handling of a missing
+  device and retention of the write index after a failed transfer.
