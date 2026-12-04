@@ -45,7 +45,7 @@ void main(void) {
 | UART | `UART1_Init`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
 | ADC | `ADC_Init`, `ADC_Get_Sample`, `ADC_Read`, `ADC_Init_Advanced` | XC8 + gpsim analog stimulus |
 | PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
-| DC motor | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
+| DC motor (up to three internal calls) | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
 | mikroC translator | `tools/mikroc2xc8.py` | ✅ verified on `examples/mikroc_style` |
 | EEPROM (internal) | `EEPROM_Read`, `EEPROM_Write` | Host-tested and built with XC8 at -O0/-O2 |
 | SPI master (MSSP) | `SPI1_Init`, `SPI1_Init_Advanced`, `SPI1_Read`, `SPI1_Write` | Host-tested and built with XC8 at -O0/-O2 |

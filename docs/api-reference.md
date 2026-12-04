@@ -107,6 +107,8 @@ LCD output and positioning use at most three internal calls on XC8.
 
 ## Motor (ext)
 
+Signed-speed commands call the direction logic directly. The deepest internal path is three calls.
+
 | Function | H-bridge | Single |
 |---|---|---|
 | `Motor_Init()` | pins low, PWM running at 0 % | PWM running at 0 % |

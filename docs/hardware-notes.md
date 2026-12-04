@@ -124,7 +124,7 @@ zero storage and zero hardware stack entries.
 
 Baseline deepest internal calls below each emitted public function, taking the
 maximum over both optimization levels and the compile fixtures, including XC8
-helpers. The LCD and motor paths above three require flattening before release.
+helpers. The baseline predates the measured LCD and motor changes recorded below.
 Use `python3 -I tools/xc8_usage.py build/xc8-O0/compile/t_all_api/t_all_api.lst`
 to reproduce paths in the build being inspected.
 
@@ -163,3 +163,10 @@ The `lcd_hello` example uses 840/766 program words and 39/39 RAM bytes at -O0/-O
 - 1 internal calls — `Lcd_Chr_Cp`, `Lcd_Cmd`.
 - 2 internal calls — `Lcd_Custom_Char`, `Lcd_Init`, `Lcd_Out_Cp`.
 - 3 internal calls — `Lcd_Chr`, `Lcd_Out`.
+
+### DC motor control
+
+The `motor_hbridge` example uses 624/548 program words and 43/43 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 597/528 words and 38/38 bytes.
+
+- 0 internal calls — `Motor1_Stop`, `Motor2_Stop`.
+- 3 internal calls — `Motor1_Brake`, `Motor1_Forward`, `Motor1_Reverse`, `Motor1_Set`, `Motor2_Brake`, `Motor2_Forward`, `Motor2_Reverse`, `Motor2_Set`.

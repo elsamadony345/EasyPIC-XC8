@@ -27,6 +27,8 @@ Three categories, per the project brief:
 
 ## Libraries
 
+The EasyPIC motor extension supports forward, reverse, brake and signed-speed control with a three-call internal stack ceiling.
+
 HD44780 text output retains its command timing with a three-call internal stack ceiling.
 
 | mikroC | EasyPIC-XC8 | Category | Status |

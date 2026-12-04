@@ -101,6 +101,13 @@ int main(void) {
     CHECK(Button(&PORTB, 3, 20, 0) == 0 && mock_cycles == 0, "inactive button returns immediately");
     CHECK(Button(&PORTB, 3, 7, 1) == 255 && mock_cycles == 35000, "stable active pin waits seven ms");
 
+    Motor1_Set(-100);
+    Motor2_Set(-100);
+    CHECK(ep_m1_dir == -1 && ep_m2_dir == -1, "both signed motor commands drive reverse");
+    Motor_Init();
+    CHECK(ep_m1_dir == 0 && ep_m2_dir == 0 && EP_CCPR1L.value == 0 && EP_CCPR2L.value == 0,
+          "reinitializing both channels resets direction and compare values");
+
     /* EEPROM: address/data registers, unlock sequence, WREN off again, GIE restored */
     EP_EECON1.value = 0; EP_INTCON.value = 0x80; EP_EEDATA.value = 0x5A;
     CHECK(EEPROM_Read(0x21) == 0x5A && EP_EEADR.value == 0x21 && EP_EECON1.F7 == 0 && EP_EECON1.F0 == 1, "EEPROM_Read");

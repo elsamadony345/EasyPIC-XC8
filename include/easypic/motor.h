@@ -79,8 +79,9 @@ static unsigned char ep_motor_duty(unsigned char percent) {
 /* ---- motor 1 --------------------------------------------------------------------- */
 static signed char ep_m1_dir = 0;   /* -1 reverse, 0 stopped, +1 forward */
 
+/* XC8 internal call depth: at most 0. */
 static void Motor1_Stop(void) {
-    PWM1_Set_Duty(0);
+    EP_PWM_STORE(1, 0u);
 #if MOTOR1_DRIVER == MOTOR_DRIVER_HBRIDGE
     MOTOR1_IN1 = 0; MOTOR1_IN2 = 0;
 #endif
@@ -96,26 +97,30 @@ static void ep_motor1_run(signed char dir, unsigned char percent) {
     }
     if (dir > 0) { MOTOR1_IN2 = 0; MOTOR1_IN1 = 1; }
     else         { MOTOR1_IN1 = 0; MOTOR1_IN2 = 1; }
-    PWM1_Set_Duty(ep_motor_duty(percent));
+    EP_PWM_STORE(1, ep_pwm_duty10(ep_motor_duty(percent)));
     ep_m1_dir = dir;
 }
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Forward(unsigned char percent) { ep_motor1_run(1, percent); }
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Reverse(unsigned char percent) { ep_motor1_run(-1, percent); }
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Brake(void) {
     MOTOR1_IN1 = 0; MOTOR1_IN2 = 0;                /* both low + EN high = brake (L298N) */
     PWM1_Set_Duty(255);
     ep_m1_dir = 0;
 }
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Set(signed char speed) {
-    if (speed > 0) Motor1_Forward((unsigned char)speed);
-    else if (speed < 0) Motor1_Reverse((unsigned char)(-speed));
-    else Motor1_Stop();
+    ep_motor1_run(speed < 0 ? -1 : 1, (unsigned char)(speed < 0 ? -speed : speed));
 }
 #else
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Forward(unsigned char percent) {
-    PWM1_Set_Duty(ep_motor_duty(percent));
+    EP_PWM_STORE(1, ep_pwm_duty10(ep_motor_duty(percent)));
     ep_m1_dir = percent ? 1 : 0;
 }
+/* XC8 internal call depth: at most 3. */
 static void Motor1_Set(signed char speed) { Motor1_Forward(speed > 0 ? (unsigned char)speed : 0u); }
 #define Motor1_Reverse(p) (EasyPIC_error_Motor1_Reverse_needs_MOTOR_DRIVER_HBRIDGE = 0)
 #define Motor1_Brake() (EasyPIC_error_Motor1_Brake_needs_MOTOR_DRIVER_HBRIDGE = 0)
@@ -124,8 +129,9 @@ static void Motor1_Set(signed char speed) { Motor1_Forward(speed > 0 ? (unsigned
 /* ---- motor 2 --------------------------------------------------------------------- */
 #ifdef MOTOR_USE_MOTOR2
 static signed char ep_m2_dir = 0;
+/* XC8 internal call depth: at most 0. */
 static void Motor2_Stop(void) {
-    PWM2_Set_Duty(0);
+    EP_PWM_STORE(2, 0u);
 #if MOTOR2_DRIVER == MOTOR_DRIVER_HBRIDGE
     MOTOR2_IN1 = 0; MOTOR2_IN2 = 0;
 #endif
@@ -137,19 +143,23 @@ static void ep_motor2_run(signed char dir, unsigned char percent) {
     if (ep_m2_dir != 0 && ep_m2_dir != dir) { Motor2_Stop(); Vdelay_ms(MOTOR_REVERSE_DELAY_MS); }
     if (dir > 0) { MOTOR2_IN2 = 0; MOTOR2_IN1 = 1; }
     else         { MOTOR2_IN1 = 0; MOTOR2_IN2 = 1; }
-    PWM2_Set_Duty(ep_motor_duty(percent));
+    EP_PWM_STORE(2, ep_pwm_duty10(ep_motor_duty(percent)));
     ep_m2_dir = dir;
 }
+/* XC8 internal call depth: at most 3. */
 static void Motor2_Forward(unsigned char percent) { ep_motor2_run(1, percent); }
+/* XC8 internal call depth: at most 3. */
 static void Motor2_Reverse(unsigned char percent) { ep_motor2_run(-1, percent); }
+/* XC8 internal call depth: at most 3. */
 static void Motor2_Brake(void) { MOTOR2_IN1 = 0; MOTOR2_IN2 = 0; PWM2_Set_Duty(255); ep_m2_dir = 0; }
+/* XC8 internal call depth: at most 3. */
 static void Motor2_Set(signed char speed) {
-    if (speed > 0) Motor2_Forward((unsigned char)speed);
-    else if (speed < 0) Motor2_Reverse((unsigned char)(-speed));
-    else Motor2_Stop();
+    ep_motor2_run(speed < 0 ? -1 : 1, (unsigned char)(speed < 0 ? -speed : speed));
 }
 #else
-static void Motor2_Forward(unsigned char percent) { PWM2_Set_Duty(ep_motor_duty(percent)); ep_m2_dir = percent ? 1 : 0; }
+/* XC8 internal call depth: at most 3. */
+static void Motor2_Forward(unsigned char percent) { EP_PWM_STORE(2, ep_pwm_duty10(ep_motor_duty(percent))); ep_m2_dir = percent ? 1 : 0; }
+/* XC8 internal call depth: at most 3. */
 static void Motor2_Set(signed char speed) { Motor2_Forward(speed > 0 ? (unsigned char)speed : 0u); }
 #define Motor2_Reverse(p) (EasyPIC_error_Motor2_Reverse_needs_MOTOR_DRIVER_HBRIDGE = 0)
 #define Motor2_Brake() (EasyPIC_error_Motor2_Brake_needs_MOTOR_DRIVER_HBRIDGE = 0)
@@ -170,16 +180,17 @@ static void Motor2_Set(signed char speed) { Motor2_Forward(speed > 0 ? (unsigned
   #define EP_M2_PINS_INIT() do { } while (0)
 #endif
 #ifdef MOTOR_USE_MOTOR2
-  #define EP_M2_PWM_START() do { (PWM2_Set_Duty)(0); (PWM2_Start)(); } while (0)
+  #define EP_M2_PWM_START() do { EP_PWM_STORE(2, 0u); (PWM2_Start)(); ep_m2_dir = 0; } while (0)
 #else
   #define EP_M2_PWM_START() do { } while (0)
 #endif
 
+/* XC8 macro expansion: at most one hardware call level. */
 #define Motor_Init() do { \
         EP_MOTOR_RESOURCES; \
         EP_M1_PINS_INIT(); EP_M2_PINS_INIT(); \
         EP_PWM_INIT(MOTOR_PWM_FREQ); \
-        (PWM1_Set_Duty)(0); (PWM1_Start)(); \
+        EP_PWM_STORE(1, 0u); (PWM1_Start)(); \
         EP_M2_PWM_START(); \
         ep_m1_dir = 0; \
     } while (0)

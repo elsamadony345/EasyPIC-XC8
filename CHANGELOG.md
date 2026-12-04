@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Reduced motor stack use and reset both channel directions when reinitializing.
+
 * Reduced the deepest LCD output path to three internal calls.
 
 * Added ADC_Get_Sample for applications that initialize the converter separately.

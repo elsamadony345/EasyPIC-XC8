@@ -45,15 +45,20 @@ static unsigned int ep_pwm_duty10(unsigned char duty) {
     return d > 1023u ? 1023u : d;
 }
 
+/* Store a 10-bit compare value without spending another hardware stack slot. */
+#define EP_PWM_STORE(channel, value10) do { \
+    unsigned int ep_compare = (value10); \
+    EP_CCPR##channel##L.value = (unsigned char)(ep_compare >> 2); \
+    EP_CCP##channel##CON.value = (unsigned char)((EP_CCP##channel##CON.value & 0xCFu) \
+                                     | ((ep_compare & 3u) << 4)); \
+} while (0)
+
 static void PWM1_Set_Duty(unsigned char new_duty) {
-    unsigned int d = ep_pwm_duty10(new_duty);
-    EP_CCPR1L.value = (unsigned char)(d >> 2);
-    EP_CCP1CON.value = (unsigned char)((EP_CCP1CON.value & 0xCFu) | ((d & 3u) << 4));
+    EP_PWM_STORE(1, ep_pwm_duty10(new_duty));
 }
+
 static void PWM2_Set_Duty(unsigned char new_duty) {
-    unsigned int d = ep_pwm_duty10(new_duty);
-    EP_CCPR2L.value = (unsigned char)(d >> 2);
-    EP_CCP2CON.value = (unsigned char)((EP_CCP2CON.value & 0xCFu) | ((d & 3u) << 4));
+    EP_PWM_STORE(2, ep_pwm_duty10(new_duty));
 }
 
 static void PWM1_Start(void) {
