@@ -112,6 +112,12 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 |---|---|---|
 | `sinE3`, `cosE3` | Same names and degree units | Done |
 
+## Gregorian calendar conversions
+
+| mikroC PIC routine | EasyPIC equivalent | Coverage |
+|---|---|---|
+| `Time_dateToEpoch`, `Time_epochToDate`, `Time_dateDiff` | Same names and fields via `EasyPIC.h` | Done for signed 32-bit Unix time |
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

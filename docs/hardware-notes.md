@@ -251,3 +251,11 @@ program words at -O0/-O2 and 24 RAM bytes. Both `sinE3` and `cosE3` reach
 two internal calls when reading the quarter-wave table. The XC8 call graph
 omits the ROM dispatch instruction. The measurement tool includes it from
 the assembly listing. Neither function uses a timer.
+
+### Gregorian calendar conversions
+
+The `time` example lights an LED from RB1 through 1 kΩ to ground when UTC
+epoch 951782400 decodes to Tuesday 29 February 2000. It uses 1253/1115
+program words at -O0/-O2 and 63 bytes of RAM at both. Date-to-epoch and
+epoch-to-date each use one internal call at maximum, and `Time_dateDiff`
+uses two. Calendar arithmetic needs no oscillator peripheral or timer.

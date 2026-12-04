@@ -148,6 +148,30 @@ int main(void) {
               "whole-degree trigonometry, two full periods and maximum PIC input");
     }
 
+    {
+        TimeStruct t, epoch = {0, 0, 0, 1, 3, 1, 1970};
+        static const int32_t values[] = {INT32_MIN, -86401, -86400, -1, 0,
+                                         1, 86399, 951782400, 1234567890, INT32_MAX};
+        for (unsigned i = 0; i < sizeof values / sizeof *values; ++i) {
+            Time_epochToDate(values[i], &t);
+            CHECK(Time_dateToEpoch(&t) == values[i], "time round trip %ld", (long)values[i]);
+        }
+        Time_epochToDate(1234567890, &t);
+        CHECK(t.yy == 2009 && t.mo == 2 && t.md == 13 && t.wd == 4 &&
+              t.hh == 23 && t.mn == 31 && t.ss == 30, "Friday calendar fields");
+        CHECK(Time_dateDiff(&t, &epoch) == -1234567890 && Time_dateDiff(&epoch, &t) == 1234567890,
+              "difference signs");
+        Time_epochToDate(-1, &t);
+        CHECK(t.yy == 1969 && t.mo == 12 && t.md == 31 && t.wd == 2 && t.ss == 59,
+              "pre-epoch second");
+        t.yy = 2001; t.mo = 2; t.md = 29;
+        CHECK(Time_dateToEpoch(&t) == -1, "reject nonleap February 29");
+        Time_epochToDate(INT32_MAX, &t); ++t.ss;
+        CHECK(Time_dateToEpoch(&t) == -1, "reject second after epoch range");
+        Time_epochToDate(INT32_MIN, &t); --t.ss;
+        CHECK(Time_dateToEpoch(&t) == -1, "reject second before epoch range");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

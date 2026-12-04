@@ -112,6 +112,16 @@ Pass an unsigned angle in degrees to `sinE3(angle)` or `cosE3(angle)`.
 The signed integer result is the nearest thousandth, so `sinE3(30)`
 returns 500. Both functions accept the full 16-bit input range.
 
+## Gregorian calendar conversions
+
+Use `TimeStruct` fields `yy` (four-digit year), `mo` (1–12), `md` (day of month),
+`hh`, `mn`, and `ss`. `Time_dateToEpoch(&date)` returns signed 32-bit UTC
+seconds since 1970-01-01. Invalid fields or dates outside the signed epoch range
+return −1, which also represents 1969-12-31 23:59:59. `Time_epochToDate(epoch, &date)`
+also sets `wd` to 0 for Monday through 6 for Sunday. `Time_dateDiff(&first, &second)`
+returns second minus first. Supply valid dates with a difference in the signed
+32-bit range. The conversions use Gregorian days of 86,400 seconds.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
