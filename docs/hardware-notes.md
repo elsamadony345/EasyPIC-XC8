@@ -259,3 +259,13 @@ epoch 951782400 decodes to Tuesday 29 February 2000. It uses 1253/1115
 program words at -O0/-O2 and 63 bytes of RAM at both. Date-to-epoch and
 epoch-to-date each use one internal call at maximum, and `Time_dateDiff`
 uses two. Calendar arithmetic needs no oscillator peripheral or timer.
+
+### Matrix keypad
+
+Connect the four row wires to RD0–RD3 in order and the four columns to RD4–RD7.
+Pull each column up to VDD with 10 kΩ. Connect LEDs through 1 kΩ to ground
+on RB0–RB4 to read the binary result. Idle gives 0, row 2 column 3 gives 7,
+and row 4 column 4 gives 16. The example uses 299/280 program words at
+-O0/-O2 and 10 RAM bytes at both. Init and Press use zero internal calls and
+Click uses one. Scanning uses no timer. Without isolation diodes, a three-key
+combination can connect an extra row and column electrically.

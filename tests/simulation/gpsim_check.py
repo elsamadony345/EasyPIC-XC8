@@ -216,6 +216,16 @@ def sc_time(hexf):
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates Tuesday 2000-02-29"
 
 
+def sc_keypad(hexf):
+    # Close row 1 to column 2 (zero-based), and pull all four columns high.
+    wiring = [f'module library "{MODULE_LIBRARY}"']
+    for col in range(4):
+        wiring.extend([f"module load pullup P{col}", f"node col{col}",
+                       f"attach col{col} P{col}.pin portd{col + 4}" + (" portd1" if col == 2 else "")])
+    events, _ = run_gpsim(hexf, 14000, ["portb"], "\n".join(wiring))
+    sampled = [v for _, v in series(events, "portb")]
+    return len(sampled) > 3 and sampled[-3:] == [7, 7, 7], f"row 2 column 3 gives {sampled[-3:]}"
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -374,6 +384,7 @@ SCENARIOS = {
     "stdlib": sc_stdlib,
     "trigonometry": sc_trigonometry,
     "time": sc_time,
+    "keypad": sc_keypad,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

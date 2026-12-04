@@ -1,6 +1,7 @@
 # Host-side unit tests (gcc). The PIC itself is tested with XC8 + gpsim (see docs/testing.md).
 CFLAGS = -std=c11 -Wall -Wextra -Wno-unknown-pragmas -Wno-unused-function -I mock -I ../../include
-test: test_logic test_logic_i2c
+test: test_logic test_logic_i2c test_logic_keypad
+	./test_logic_keypad
 	./test_logic_i2c
 	./test_logic
 HOST_SOURCES = test_logic.c mock_defs.c mock/xc.h $(wildcard ../../include/*.h ../../include/*/*.h)
@@ -8,6 +9,8 @@ test_logic: $(HOST_SOURCES)
 	$(CC) $(CFLAGS) -o $@ test_logic.c mock_defs.c -lm
 test_logic_i2c: $(HOST_SOURCES)
 	$(CC) $(CFLAGS) -DEP_TEST_I2C_ONLY -o $@ test_logic.c mock_defs.c -lm
+test_logic_keypad: $(HOST_SOURCES)
+	$(CC) $(CFLAGS) -DEP_TEST_KEYPAD_ONLY -o $@ test_logic.c mock_defs.c -lm
 clean:
-	rm -f test_logic test_logic_i2c
+	rm -f test_logic test_logic_i2c test_logic_keypad
 .PHONY: test clean

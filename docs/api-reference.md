@@ -122,6 +122,14 @@ also sets `wd` to 0 for Monday through 6 for Sunday. `Time_dateDiff(&first, &sec
 returns second minus first. Supply valid dates with a difference in the signed
 32-bit range. The conversions use Gregorian days of 86,400 seconds.
 
+## Matrix keypad
+
+Call `Keypad_Init()` once. `Keypad_Key_Press()` returns 0 for idle or a key
+from 1 to 16 in row-major order. `Keypad_Key_Click()` waits for a stable press
+and release and returns the first detected key. Set `KEYPAD_PORT` to PORTB,
+PORTC or PORTD above the include. PORTD is the default. Connect rows to bits
+0–3 and columns to bits 4–7, with a 10 kΩ pull-up per column.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

@@ -2,6 +2,7 @@ build/
 build_results_*.tgz
 tests/host/test_logic
 tests/host/test_logic_i2c
+tests/host/test_logic_keypad
 __pycache__/
 *.X/build/
 *.X/dist/

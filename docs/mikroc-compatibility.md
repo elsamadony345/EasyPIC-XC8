@@ -70,7 +70,8 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | `SPI1_Init_Advanced(...)` | edge constants are `_SPI_ACTIVE_2_IDLE` / `_SPI_IDLE_2_ACTIVE` (named after the SSPSTAT.CKE bit) | Close | Host-tested |
 | `I2C1_Init` `I2C1_Start` `I2C1_Repeated_Start` `I2C1_Is_Idle` `I2C1_Wr` `I2C1_Rd` `I2C1_Stop` | same; every wait times out (~10 ms) instead of hanging; `I2C1_Error()` (ext) reports it | Exact | Host-tested |
 | `Soft_UART_Init` `Soft_UART_Write` `Soft_UART_Read` | pins + baud are compile-time defines (`SOFT_UART_TX`, `SOFT_UART_BAUD`); `Soft_UART_Init(baud)` must match; `Soft_UART_Read` times out | Close | Host-tested |
-| `Keypad_*` `Sound_*` | - | Unsupported yet - see implementation-plan.md | - |
+| `Keypad_Init`, `Keypad_Key_Press`, `Keypad_Key_Click` | Same calls, select the port with `KEYPAD_PORT` | Done | Matrix scanning simulated, click and release host-tested |
+| `Sound_*` | - | Unsupported yet - see implementation-plan.md | - |
 
 ## Not planned
 

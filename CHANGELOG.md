@@ -12,6 +12,8 @@
 
 * Added whole-degree sine and cosine scaled by 1000.
 
+* Added selectable 4×4 matrix keypad scanning and debounced clicks.
+
 * Added UTC calendar conversion across the signed 32-bit Unix epoch.
 
 * Added integer sprintf, sprinti and sprintl with decimal width and zero-padding.

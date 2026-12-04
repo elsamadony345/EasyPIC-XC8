@@ -14,8 +14,19 @@ static void ep_test_delay_us(void);
 #include <string.h>
 #include "EasyPIC.h"
 
+#ifdef EP_TEST_KEYPAD_ONLY
+static unsigned char closed_columns[4], release_after;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
+#ifdef EP_TEST_KEYPAD_ONLY
+    EP_PORTD.value = 0xf0u;
+    for (unsigned row = 0; row < 4; ++row) {
+        if (!(EP_TRISD.value & (1u << row)))
+            EP_PORTD.value &= (unsigned char)~(closed_columns[row] << 4);
+    }
+    if (release_after && !--release_after) memset(closed_columns, 0, sizeof closed_columns);
+#endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
 static int fails, checks;
@@ -37,6 +48,16 @@ int main(void) {
     (void)I2C1_Start();                    /* mock SEN never clears by itself, so only check it was set */
     CHECK(EP_SSPCON2.F0 == 1, "I2C1_Start sets SEN on an idle bus");
 
+#elif defined(EP_TEST_KEYPAD_ONLY)
+    Keypad_Init();
+    CHECK(EP_TRISD.value == 0xff && !Keypad_Key_Press(), "idle rows released");
+    for (unsigned index = 0; index < 16u; ++index) {
+        closed_columns[index / 4] = (unsigned char)(1u << (index % 4));
+        CHECK(Keypad_Key_Press() == index + 1 && EP_TRISD.value == 0xff, "key %u", index + 1);
+        closed_columns[index / 4] = 0;
+    }
+    closed_columns[1] = 4; closed_columns[2] = 2; release_after = 13;
+    CHECK(Keypad_Key_Click() == 7 && !release_after && !Keypad_Key_Press(), "multi-key click and release");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");
