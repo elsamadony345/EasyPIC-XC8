@@ -207,3 +207,11 @@ example uses 894/832 program words at -O0/-O2 and 64 bytes of RAM at both.
 `sqrt` has zero internal calls in the single-function fixture. The example also
 links the floating-point equality helper. See the [per-function measurements](mikroc-compatibility.md#xc8-floating-point-math-on-pic16f877a)
 for the other 20 routines. The library uses no timers for these calculations.
+
+### Character classification
+
+Connect a 5 V compatible serial adapter's TX to RC7 and RX to RC6 with a
+common ground. At 9600 8N1 the `ctype` example echoes lowercase ASCII as
+uppercase and passes other bytes through. It uses 132/106 program words at
+-O0/-O2 and 15 bytes of RAM at both. All 13 XC8 character macros expand
+without calls in the compile fixture. They use no peripheral or timer.

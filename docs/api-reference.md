@@ -86,6 +86,12 @@ target header dispatches operations to binary32 routines. With XC8 v4.00,
 pass a `float *` as the second argument to `modf`. The compatibility table
 lists the linked cost for each routine and optimization level.
 
+## Character classification
+
+Include `<ctype.h>` and pass an unsigned character value or EOF. Save the input
+in a local variable when it comes from a peripheral or an expression with side
+effects. XC8 v4.00 implements several predicates as macros that read it twice.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

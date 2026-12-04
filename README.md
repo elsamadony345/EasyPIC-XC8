@@ -41,6 +41,7 @@ void main(void) {
 | Delays | `Delay_ms`, `Delay_us`, `Vdelay_ms`, `Delay_1sec` ... | ✅ verified (200.001 ms) |
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |
 | ANSI C Math | XC8 `<math.h>` | Per-function footprint and link results in the compatibility table |
+| Character classification | Mapped the PIC character predicates and case conversions to XC8 | Host, XC8 and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

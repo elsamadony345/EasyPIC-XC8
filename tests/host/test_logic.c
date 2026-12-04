@@ -9,6 +9,7 @@
 static void ep_test_delay_us(void);
 #define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
 #include <math.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include "EasyPIC.h"
@@ -116,6 +117,12 @@ int main(void) {
         volatile double input = 9.0;
         CHECK(sqrt(input) == 3.0 && ceil(-input / 2) == -4.0, "math mappings");
     }
+
+    CHECK(isalnum('1') && isalpha('z') && iscntrl(127) && isdigit('0') && isgraph('!') && isprint(' ') && !isgraph(' '),
+          "character predicates");
+    CHECK(islower('a') && ispunct('!') && isspace(' ') && !ispunct(' ') && isupper('Z')
+          && isxdigit('f') && !isxdigit('g') && toupper('q') == 'Q' && tolower('Q') == 'q',
+          "ASCII case conversion and boundaries");
 
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");

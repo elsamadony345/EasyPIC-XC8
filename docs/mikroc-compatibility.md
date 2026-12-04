@@ -84,6 +84,14 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 |---|---|---|
 | Setjmp / `setjmp`, Longjmp / `longjmp` | No target implementation. Including `<setjmp.h>` produces “Processor type not supported, or not defined.” The eight-level hardware return stack has no software-readable or writable stack pointer. | Not possible with the supported XC8 calling convention. |
 
+## Character classification
+
+| mikroC PIC routine | XC8 equivalent | Coverage |
+|---|---|---|
+| `isalnum`, `isalpha`, `iscntrl`, `isdigit`, `isgraph`, `isprint`, `islower`, `isspace`, `isupper`, `isxdigit` | Same names in `<ctype.h>` | Done for ASCII. |
+| `ispunct` | XC8 `<ctype.h>` | Partial. XC8 excludes space and includes @. The PIC 7.x published ranges include space and omit @. |
+| `toupper`, `tolower` | Same names in `<ctype.h>` | Done |
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
@@ -173,7 +181,7 @@ assessed against the 16F877A write geometry.
 | [UART Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/uart_library.htm) | `UART_Set_Active`, `UARTx_Init`, `UARTx_Data_Ready`, `UARTx_Tx_Idle`, `UARTx_Read`, `UARTx_Read_Text`, `UARTx_Write`, `UARTx_Write_Text`, `UART_Data_Ready`, `UART_Tx_Idle`, `UART_Read`, `UART_Read_Text`, `UART_Write`, `UART_Write_Text` |
 | [UART Remappable Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/uart_remappable_library.htm) | `UART_Remappable_Init`, `UART_Remappable_Data_Ready`, `UART_Remappable_Tx_Idle`, `UART_Remappable_Read`, `UART_Remappable_Read_Text`, `UART_Remappable_Write`, `UART_Remappable_Write_Text` |
 | [USB Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/usb_hid_library.htm) | `HID_Enable`, `HID_Read`, `HID_Write`, `HID_Disable`, `USB_Interrupt_Proc`, `USB_Polling_Proc`, `Gen_Enable`, `Gen_Read`, `Gen_Write` |
-| [ANSI C Ctype Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/ansi_ctype_library.htm) | `isalnum`, `isalpha`, `iscntrl`, `isdigit`, `isgraph`, `islower`, `ispunct`, `isspace`, `isupper`, `isxdigit`, `toupper`, `tolower` |
+| [ANSI C Ctype Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/ansi_ctype_library.htm) | `isalnum`, `isalpha`, `iscntrl`, `isdigit`, `isgraph`, `isprint`, `islower`, `ispunct`, `isspace`, `isupper`, `isxdigit`, `toupper`, `tolower` |
 | [ANSI C Math Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/ansi_math_library.htm) | `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `cosh`, `exp`, `fabs`, `floor`, `frexp`, `ldexp`, `log`, `log10`, `modf`, `pow`, `sin`, `sinh`, `sqrt`, `tan`, `tanh` |
 | [ANSI C Stdlib Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/ansi_stdlib_library.htm) | `abs`, `atof`, `atoi`, `atol`, `div`, `ldiv`, `uldiv`, `labs`, `max`, `min`, `rand`, `srand`, `xtoi` |
 | [ANSI C String Library](https://download.mikroe.com/documents/compilers/mikroc/pic/help/ansi_string_library.htm) | `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strlen`, `strncat`, `strncpy`, `strspn`, `strncmp`, `strstr`, `strcspn`, `strpbrk`, `strrchr`, `strtok` |
