@@ -181,10 +181,21 @@ def sc_mikroc_style(hexf):
     return ok, (f"row1='{lcd.row(1)}' PORTD writes start {' '.join(f'{v:02X}' for v in seq[:4])} "
                 f"(want FF FE: whole-port then .F0=0) RD7 period ok={ok_t} timing violations={len(lcd.violations)}")
 
-def sc_uart(hexf):
-    extra = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load usart U1", "node ntx nrx",
+def uart_peer():
+    return "\n".join([f'module library "{MODULE_LIBRARY}"', "module load usart U1", "node ntx nrx",
                        "attach ntx portc6 U1.RXPIN", "attach nrx portc7 U1.TXPIN",
                        "U1.rxbaud = 9600", "U1.txbaud = 9600"])
+
+
+def sc_uart_text(hexf):
+    mid = 'break c 30000\nrun\nU1.tx = "XENEND"'
+    events, _ = run_gpsim(hexf, 140000, ["txreg"], uart_peer(), mid)
+    reply = bytes(v for _, v in series(events, "txreg"))
+    return reply == b"XENEND!", f"echo after partial and complete delimiter: {reply!r}"
+
+
+def sc_uart(hexf):
+    extra = uart_peer()
     # send "Hi!" into RC7 at 0.3 s (after the greeting), run on to 0.6 s
     mid = "break c 1500000\nrun\nU1.tx = \"Hi!\""
     ev, out = run_gpsim(hexf, 3_000_000, ["txreg", "spbrg", "txsta", "rcsta"], extra, mid)
@@ -292,6 +303,7 @@ def sc_resources(hexf):
 SCENARIOS = {
     "resources": sc_resources,
     "adc": sc_adc_threshold,
+    "uart": sc_uart_text,
     "button": sc_button_bounce,
     "blink_rb1": lambda h: sc_blink(h),
     "blink_rb1_dot": lambda h: sc_blink(h),

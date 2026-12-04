@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added delimiter-based UART1 text input and fixed-port UART aliases.
+
 * Reduced motor stack use and reset both channel directions when reinitializing.
 
 * Reduced the deepest LCD output path to three internal calls.

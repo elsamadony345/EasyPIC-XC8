@@ -35,12 +35,14 @@ static void ep_uart1_init(unsigned char spbrg, unsigned char brgh) {
     (void)EP_RCREG.value;
 }
 
+/* XC8 macro expansion: one call to configure the USART. */
 #define UART1_Init(baud_rate) do { \
         EP_UART_RESOURCES; \
         EP_STATIC_CHECK(EP_UART_OK(baud_rate), baud_rate_error_over_2_percent); \
         ep_uart1_init((unsigned char)EP_UART_SPBRG(baud_rate), (unsigned char)EP_UART_HIGH(baud_rate)); \
     } while (0)
 
+/* XC8 internal call depth: 0. */
 static unsigned char UART1_Data_Ready(void) {
     if (EP_RCSTA.F1) {           /* OERR: receiver stopped - restart it */
         EP_RCSTA.F4 = 0;         /* CREN = 0 */
@@ -49,27 +51,72 @@ static unsigned char UART1_Data_Ready(void) {
     return EP_PIR1.F5 ? 1u : 0u; /* RCIF */
 }
 
+/* XC8 internal call depth: 0. */
 static char UART1_Read(void) {
     return (char)EP_RCREG.value; /* reading also clears FERR for this byte */
 }
 
+/* XC8 internal call depth: 0. */
 static unsigned char UART1_Tx_Idle(void) {
     return EP_TXSTA.F1 ? 1u : 0u; /* TRMT: shift register empty */
 }
 
+/* XC8 internal call depth: 0. */
 static void UART1_Write(char data_) {
     while (!EP_PIR1.F4) { }      /* TXIF: TXREG empty (always becomes 1 while TXEN = 1) */
     EP_TXREG.value = (unsigned char)data_;
 }
 
+/* XC8 internal call depth: 1. */
 static void UART1_Write_Text(const char *uart_text) {
     while (*uart_text) UART1_Write(*uart_text++);
 }
 
+/* attempts counts received bytes; 255 waits until the marker arrives.
+ * The caller provides room for the complete received string and trailing NUL.
+ * Matching suffixes in caller storage handles overlapping markers without a FIFO.
+ * XC8 internal call depth: 1. */
+static void UART1_Read_Text(char *output, const char *delimiter, unsigned char attempts) {
+    char *next = output;
+    char *candidate = output;
+    const char *marker_end = delimiter;
+    *output = 0;
+    if (!*delimiter) return;
+    while (attempts) {
+        char *scan;
+        const char *marker;
+        while (!UART1_Data_Ready()) { }
+        *next++ = UART1_Read();
+        *next = 0;
+        if (*marker_end) ++marker_end;
+        else ++candidate;
+        if (!*marker_end) {
+            scan = candidate;
+            marker = delimiter;
+            while (*marker && *scan == *marker) {
+                ++scan;
+                ++marker;
+            }
+            if (!*marker) return;
+        }
+        if (attempts != 255u) --attempts;
+    }
+}
+
+#define UART1_Read_Text(out, delim, attempts) \
+    EP_CHECKED((UART1_Read_Text)(out, delim, attempts), EP_UART_RESOURCES)
 #define UART1_Write(ch) EP_CHECKED((UART1_Write)(ch), EP_UART_RESOURCES)
 #define UART1_Read() EP_CHECKED((UART1_Read)(), EP_UART_RESOURCES)
 #define UART1_Write_Text(text) EP_CHECKED((UART1_Write_Text)(text), EP_UART_RESOURCES)
 #define UART1_Tx_Idle() EP_CHECKED((UART1_Tx_Idle)(), EP_UART_RESOURCES)
 #define UART1_Data_Ready() EP_CHECKED((UART1_Data_Ready)(), EP_UART_RESOURCES)
+
+/* This PIC has one hardware UART. */
+#define UART_Read_Text UART1_Read_Text
+#define UART_Data_Ready UART1_Data_Ready
+#define UART_Tx_Idle UART1_Tx_Idle
+#define UART_Read UART1_Read
+#define UART_Write UART1_Write
+#define UART_Write_Text UART1_Write_Text
 
 #endif

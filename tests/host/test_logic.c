@@ -56,6 +56,21 @@ int main(void) {
     ADC_Init();
     CHECK((EP_ADCON1.value & 0x0F) == _ADC_AN0_ONLY, "ADC_Init retains analog pin selection");
 
+    {
+        char out[6] = "zzzzz";
+        EP_PIR1.F5 = 1;
+        EP_RCREG.value = 'X';
+        UART1_Read_Text(out, "Y", 4);
+        CHECK(strcmp(out, "XXXX") == 0 && out[5] == 0, "UART attempts count bytes");
+        UART1_Read_Text(out, "XX", 255);
+        CHECK(strcmp(out, "XX") == 0, "UART unlimited read returns on marker");
+        EP_PIR1.F5 = 0;
+        UART1_Read_Text(out, "Y", 0);
+        CHECK(!out[0], "UART zero attempts leaves an empty string");
+        UART_Read_Text(out, "", 255);
+        CHECK(!out[0], "empty UART marker returns without consuming input");
+    }
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

@@ -170,3 +170,10 @@ The `motor_hbridge` example uses 624/548 program words and 43/43 RAM bytes at -O
 
 - 0 internal calls — `Motor1_Stop`, `Motor2_Stop`.
 - 3 internal calls — `Motor1_Brake`, `Motor1_Forward`, `Motor1_Reverse`, `Motor1_Set`, `Motor2_Brake`, `Motor2_Forward`, `Motor2_Reverse`, `Motor2_Set`.
+
+### UART text reception
+
+The `uart` example uses 278/231 program words and 31/31 RAM bytes at -O0/-O2. Compared with the include-only fixture this adds 251/211 words and 26/26 bytes.
+
+- 0 internal calls — `UART1_Data_Ready`, `UART1_Read`, `UART1_Tx_Idle`, `UART1_Write`.
+- 1 internal calls — `UART1_Read_Text`, `UART1_Write_Text`.

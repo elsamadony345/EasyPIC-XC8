@@ -87,6 +87,12 @@ LCD output and positioning use at most three internal calls on XC8.
 | `UART1_Read()` | returns the byte; does not wait |
 | `UART1_Tx_Idle()` | 1 when the last bit has left |
 
+`UART1_Read_Text(out, delimiter, attempts)` waits for received characters, includes
+the first complete delimiter and terminates the string. Counts 1–254 limit bytes read.
+Use a destination of at least `attempts + 1` bytes. A count of 255 waits indefinitely
+and requires a protocol-level bound on the incoming message that fits the destination.
+Zero attempts or an empty delimiter produces an empty string immediately.
+
 ## ADC (mikroC ADC library)
 
 | Function | Notes |

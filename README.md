@@ -42,7 +42,7 @@ void main(void) {
 | Config bits | automatic from `_XTAL_FREQ` (opt-out) | ✅ verified (0x3F72) |
 | Conversions | `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
-| UART | `UART1_Init`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
+| UART | `UART1_Init`, `UART1_Read_Text`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
 | ADC | `ADC_Init`, `ADC_Get_Sample`, `ADC_Read`, `ADC_Init_Advanced` | XC8 + gpsim analog stimulus |
 | PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
 | DC motor (up to three internal calls) | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |

@@ -27,6 +27,13 @@ Three categories, per the project brief:
 
 ## Libraries
 
+The PIC 7.x UART initializer is `UART1_Init(baud)`. The dsPIC and PIC32 editions
+publish different `UART1_Init_Advanced` signatures. EasyPIC implements the PIC API.
+`UART1_Read_Text` counts received bytes and returns a NUL-terminated string
+including the matched delimiter. Exact delimiter retention has not been compared
+against a mikroC-built binary. Single-UART aliases select UART1. User-selected
+function-pointer routing (`UART_Set_Active`) is outside this fixed-port subset.
+
 The EasyPIC motor extension supports forward, reverse, brake and signed-speed control with a three-call internal stack ceiling.
 
 HD44780 text output retains its command timing with a three-call internal stack ceiling.
@@ -47,7 +54,8 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | default cursor after `Lcd_Init` | off | Close (mikroC examples call `_LCD_CURSOR_OFF` anyway) | Verified |
 | `UART1_Init(9600)` | same; compile error if > 2 % error | Exact | Verified (SPBRG 129, TX/RX echo) |
 | `UART1_Write` `UART1_Write_Text` `UART1_Read` `UART1_Data_Ready` `UART1_Tx_Idle` | same | Exact | Verified (Tx_Idle: Built) |
-| `UART1_Read_Text` `UART1_Write_Out` `UART_Set_Active` | - | Unsupported (planned) | - |
+| `UART1_Read_Text` | received text through delimiter | Partial (delimiter retention documented above) | XC8 + gpsim |
+| `UART_Set_Active` | fixed-port aliases select UART1 | Partial | one hardware USART |
 | `ADC_Read(0)` | same | Exact | Verified: 2.5 V -> 511, 1.0 V -> 205, 4.0 V -> 818 |
 | `ADC_Get_Sample(ch)` | sample an initialized 10-bit ADC | Exact | XC8 + gpsim at 1 V and 4 V |
 | `ADC_Init()`, first `ADC_Read` | EasyPIC selects the conversion clock from `_XTAL_FREQ` (Fosc/32 at 20 MHz). mikroC selects the internal RC oscillator. DS39582 recommends RC for conversions during Sleep above 1 MHz. | Partial timing compatibility | XC8 and gpsim |
