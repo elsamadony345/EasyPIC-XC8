@@ -34,6 +34,8 @@
 
 * Added the Epson S1D13700 indirect display interface and graphics operations.
 
+* Added SPI HD44780 (4-bit) commands and positioned text over MCP23S17.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

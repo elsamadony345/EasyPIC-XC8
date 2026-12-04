@@ -453,6 +453,18 @@ def sc_s1d13700(hexf):
     return out==b"PIC " and text.get(1199)==32, f"VRAM text {out!r}, last text cell {text.get(1199)}"
 
 
+def sc_spi_lcd(hexf):
+    events, _ = run_gpsim(hexf, 750000, ["sspbuf"])
+    transfers = [v for _, v in series(events, "sspbuf")]
+    writes = [transfers[i+1:i+3] for i in range(0, len(transfers)-2, 3)
+              if transfers[i] == 0x40]
+    edges = [(v >> 4, bool(v & 4)) for r,v in writes if r == 0x15 and v & 8]
+    output = [((a << 4) | b, rs) for (a,rs),(b,_) in zip(edges[4::2],edges[5::2])]
+    reset = [x for x,_ in edges[:4]] == [3,3,3,2]
+    ok = reset and output[-4:] == [(0xc2,False),(80,True),(73,True),(67,True)]
+    return ok, f"HD44780 cursor and PIC bytes {output[-4:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -624,6 +636,7 @@ SCENARIOS = {
     "glcd": sc_glcd,
     "t6963c": sc_t6963c,
     "s1d13700": sc_s1d13700,
+    "spi_lcd": sc_spi_lcd,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

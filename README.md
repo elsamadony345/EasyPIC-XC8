@@ -59,6 +59,7 @@ void main(void) {
 | KS0108 graphic LCD | Added a framebuffer-free KS0108 graphic LCD driver | XC8, host and gpsim |
 | T6963C graphic LCD | Added T6963C controller, graphic and text panels and streamed bitmap drawing | XC8, host and gpsim |
 | Epson S1D13700 graphic LCD | Added the Epson S1D13700 indirect display interface and graphics operations | XC8, host and gpsim |
+| SPI HD44780 (4-bit) | Added SPI HD44780 (4-bit) commands and positioned text over MCP23S17 | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

@@ -18,7 +18,7 @@ static void ep_test_delay_us(void);
 static void ep_test_flash_cycle(void);
 #define EP_MOCK_NOP() ep_test_flash_cycle()
 #endif
-#ifdef EP_TEST_EXPANDER_ONLY
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY)
 static unsigned char ep_test_exp_spi(unsigned char byte);
 #define EP_SPI_CLOCK(byte) do { EP_SSPBUF.value = ep_test_exp_spi(byte); } while (0)
 #endif
@@ -57,9 +57,11 @@ static void ep_test_flash_cycle(void) {
     }
 }
 #endif
-#ifdef EP_TEST_EXPANDER_ONLY
+#if defined(EP_TEST_EXPANDER_ONLY) || defined(EP_TEST_SPI_LCD_ONLY)
+static unsigned char exp_bytes[64], exp_count;
 static unsigned char exp_regs[32], exp_index, exp_op, exp_reg, exp_bad_cs;
 static unsigned char ep_test_exp_spi(unsigned char byte) {
+    exp_bytes[exp_count++ & 63u] = byte;
     if (SPExpanderCS) exp_bad_cs = 1;
     if (exp_index == 0) exp_op = byte;
     else if (exp_index == 1) exp_reg = byte & 31u;
@@ -354,6 +356,15 @@ int main(void) {
     static const unsigned char b[]={0x80,0x40};
     S1D13700_PartialImage(2,4,2,2,8,2,b);
     CHECK(s1_mem[18]==0x20 && s1_mem[21]==0x10,"Epson unaligned image");
+#elif defined(EP_TEST_SPI_LCD_ONLY)
+    SPI_Lcd_Config(3);
+    CHECK(ep_spi_lcd_address == 3 && !exp_bad_cs, "SPI display chip select and address");
+    exp_count = 0;
+    SPI_Lcd_Chr(2, 3, 'A');
+    CHECK(exp_count == 36 && exp_bytes[0] == 0x46 && exp_bytes[5] == 0xc8 &&
+          exp_bytes[14] == 0x28 && exp_bytes[23] == 0x4c && exp_bytes[32] == 0x1c,
+          "4-bit cursor address and character nibbles");
+    CHECK(exp_regs[1] == 3 && exp_regs[0x15] == 0x14, "4-bit directions and idle enable");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

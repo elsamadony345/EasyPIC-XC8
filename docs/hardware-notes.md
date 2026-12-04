@@ -408,3 +408,17 @@ both levels. The driver reserves nine bytes of persistent working state only
 when linked. It uses no timer. Raw command, read and write operations have
 internal depth zero. Init, fills, cursor, layer, text, dot and full-image
 operations have depth one. Lines, shapes and partial images reach depth two.
+
+### SPI HD44780 (4-bit)
+
+Wire RC3/RC4/RC5 to MCP23S17 SCK/SO/SI, RB0 to CS and RB1 to RESET. Ground A0–A2 and LCD RW. Connect GPB4–GPB7 to LCD D4–D7, GPB2 to RS and GPB3 to E. Set contrast. The example shows PIC on row 2 starting at column 3. gpsim decoded the startup nibbles, cursor address and three characters. No timer is used.
+
+The example uses 1690/1625 words and 77/77 RAM bytes at -O0/-O2.
+
+0 internal calls for `position`.
+
+1 internal call for `send`.
+
+2 internal calls for `chr`, `text`.
+
+3 internal calls for `config`.
