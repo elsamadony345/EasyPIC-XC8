@@ -89,6 +89,7 @@ right-aligned, space padded. `Ltrim(txt)` strips leading spaces in place and ret
 
 | Function | Notes |
 |---|---|
+| `ADC_Get_Sample(ch)` | Acquire and convert one channel (0–7) using the existing ADC setup. Configure the analog input and call ADC_Init or ADC_Init_Advanced first. Returns 0–1023. |
 | `ADC_Read(ch)` | 0..1023; initialises on first call; ~40 us |
 | `ADC_Init()` | right-justified, clock from `_XTAL_FREQ`, keeps analog-pin setting |
 | `ADC_Init_Advanced(pcfg)` (ext signature) | `_ADC_ALL_ANALOG _ADC_AN0_TO_AN4 _ADC_AN0_AN1_AN3 _ADC_AN0_ONLY _ADC_ALL_DIGITAL` or raw PCFG 0..15 |

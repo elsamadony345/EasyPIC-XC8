@@ -37,22 +37,31 @@
   #define EP_ADCS10 2u
 #endif
 
+/* XC8 internal call depth: 0. */
 static void ADC_Init_Advanced(unsigned char pcfg) {
     EP_ADCON1.value = (unsigned char)(0x80u | (EP_ADCS2 << 6) | (pcfg & 0x0Fu)); /* ADFM = right */
     EP_ADCON0.value = (unsigned char)((EP_ADCS10 << 6) | 0x01u);                  /* ADON */
 }
 
+/* XC8 internal call depth: 1. */
 static void ADC_Init(void) {
     ADC_Init_Advanced((unsigned char)(EP_ADCON1.value & 0x0Fu));   /* keep current PCFG */
 }
 
-static unsigned int ADC_Read(unsigned char channel) {
-    if (!EP_ADCON0.F0) ADC_Init();
+/* Sample using the current converter and reference configuration.
+ * XC8 internal call depth: 0. */
+static unsigned int ADC_Get_Sample(unsigned char channel) {
     EP_ADCON0.value = (unsigned char)((EP_ADCON0.value & 0xC7u) | ((channel & 7u) << 3));
-    __delay_us(20);                      /* acquisition time (datasheet: ~19.7 us) */
+    Delay_us(20);                      /* acquisition time (datasheet: ~19.7 us) */
     EP_ADCON0.F2 = 1;                    /* GO */
     while (EP_ADCON0.F2) { }             /* hardware clears GO after ~12 TAD */
     return (unsigned int)(((unsigned int)EP_ADRESH.value << 8) | EP_ADRESL.value);
+}
+
+/* XC8 internal call depth: 2, including lazy initialization. */
+static unsigned int ADC_Read(unsigned char channel) {
+    if (!EP_ADCON0.F0) ADC_Init();
+    return ADC_Get_Sample(channel);
 }
 
 #endif

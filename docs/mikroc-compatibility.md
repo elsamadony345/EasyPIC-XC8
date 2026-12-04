@@ -45,7 +45,8 @@ Three categories, per the project brief:
 | `UART1_Write` `UART1_Write_Text` `UART1_Read` `UART1_Data_Ready` `UART1_Tx_Idle` | same | Exact | Verified (Tx_Idle: Built) |
 | `UART1_Read_Text` `UART1_Write_Out` `UART_Set_Active` | - | Unsupported (planned) | - |
 | `ADC_Read(0)` | same | Exact | Verified: 2.5 V -> 511, 1.0 V -> 205, 4.0 V -> 818 |
-| `ADC_Init()` | same | Exact | Built |
+| `ADC_Get_Sample(ch)` | sample an initialized 10-bit ADC | Exact | XC8 + gpsim at 1 V and 4 V |
+| `ADC_Init()`, first `ADC_Read` | EasyPIC selects the conversion clock from `_XTAL_FREQ` (Fosc/32 at 20 MHz). mikroC selects the internal RC oscillator. DS39582 recommends RC for conversions during Sleep above 1 MHz. | Partial timing compatibility | XC8 and gpsim |
 | `ADC_Init_Advanced(...)` | takes PCFG (`_ADC_AN0_ONLY` ...) | Close (mikroC's argument set differs per device) | Verified |
 | `PWM1_Init(5000)` `PWM1_Set_Duty` `PWM1_Start` `PWM1_Stop` (+ PWM2) | same; Stop also drives the pin low | Exact | Verified (PR2/T2CON/CCP registers) |
 | DC motor | `Motor_Init`, `Motor1_Forward/Reverse/Brake/Stop/Set`, Motor2 | EasyPIC extension | Verified (H-bridge + single) |

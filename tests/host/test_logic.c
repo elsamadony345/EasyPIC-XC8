@@ -46,6 +46,11 @@ int main(void) {
     { char b[8] = "   ";   CHECK(strcmp(Ltrim(b), "") == 0, "Ltrim all spaces -> '%s'", b); }
     CHECK(Dec2Bcd(59) == 0x59, "Dec2Bcd"); CHECK(Bcd2Dec(0x42) == 42, "Bcd2Dec");
 
+    ADC_Init_Advanced(_ADC_AN0_ONLY);
+    CHECK(EP_ADCON0.F0 && (EP_ADCON1.value & 0x8F) == 0x8E, "ADC enabled, right aligned, AN0");
+    ADC_Init();
+    CHECK((EP_ADCON1.value & 0x0F) == _ADC_AN0_ONLY, "ADC_Init retains analog pin selection");
+
     /* UART: SPBRG / BRGH chosen at compile time (datasheet table 10-4 values) */
     CHECK(EP_UART_SPBRG(9600) == 129 && EP_UART_HIGH(9600), "9600 -> SPBRG 129 BRGH=1");
     CHECK(EP_UART_SPBRG(19200) == 64 && EP_UART_HIGH(19200), "19200 -> 64");

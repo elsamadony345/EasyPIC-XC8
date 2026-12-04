@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Added ADC_Get_Sample for applications that initialize the converter separately.
+
 * Button now rejects a sampled contact bounce between the first and final readings.
 
 * XC8 verification now rejects warnings, unexpected diagnostics, and over-budget examples.

@@ -259,6 +259,14 @@ def sc_button(hexf):
     ok = len(toggles) == 1 and 5_000_000 + 20 * CYC_PER_MS <= toggles[0] <= 5_000_000 + 22 * CYC_PER_MS
     return ok, f"RB1 rising edges at cycles {toggles} (want exactly one, ~20 ms after the press at 5,000,000)"
 
+def sc_adc_threshold(hexf):
+    observations = []
+    for voltage in (1.0, 4.0):
+        events, _ = run_gpsim(hexf, 125_000, ["portb"], analog_source(voltage))
+        observations.append(bool(series(events, "portb")[-1][1] & 2))
+    return observations == [False, True], f"RB1 at AN0 = 1 V and 4 V: {observations}"
+
+
 def sc_button_bounce(hexf):
     extra = "\n".join(["stimulus asynchronous_stimulus", "initial_state 0", "start_cycle 0",
                        "{ 10000, 1, 50000, 0, 65000, 1, 210000, 0 }", "name contact",
@@ -283,6 +291,7 @@ def sc_resources(hexf):
 
 SCENARIOS = {
     "resources": sc_resources,
+    "adc": sc_adc_threshold,
     "button": sc_button_bounce,
     "blink_rb1": lambda h: sc_blink(h),
     "blink_rb1_dot": lambda h: sc_blink(h),

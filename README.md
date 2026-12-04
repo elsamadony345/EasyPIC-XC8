@@ -43,7 +43,7 @@ void main(void) {
 | Conversions | `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
 | UART | `UART1_Init`, `UART1_Write_Text`, `UART1_Read`, `UART1_Data_Ready` | ✅ verified |
-| ADC | `ADC_Read`, `ADC_Init_Advanced` | ✅ verified |
+| ADC | `ADC_Init`, `ADC_Get_Sample`, `ADC_Read`, `ADC_Init_Advanced` | XC8 + gpsim analog stimulus |
 | PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
 | DC motor | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
 | mikroC translator | `tools/mikroc2xc8.py` | ✅ verified on `examples/mikroc_style` |

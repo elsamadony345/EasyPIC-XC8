@@ -148,3 +148,10 @@ and 167,790 (-O2). At 20 MHz these are 20.76 ms and 20.56 ms of stable input.
 | Example | Words -O0 / -O2 | RAM bytes | Additional words / bytes vs include-only | Internal calls |
 |---|---:|---:|---:|---:|
 | button | 124 / 105 | 17 | 97 / 85 words, 12 bytes | Button 0 |
+
+### ADC sampling
+
+The ADC example connects a 10 kΩ potentiometer to AN0 and indicates the midpoint
+on RB1. XC8 reports 106/93 program words at -O0/-O2 and 11 bytes RAM at each
+level, or 79/73 words and 6 bytes above the include-only fixture. The deepest
+internal paths are ADC_Get_Sample 0, ADC_Init_Advanced 0, ADC_Init 1 and ADC_Read 2.
