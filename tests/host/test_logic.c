@@ -16,6 +16,10 @@ static unsigned char can_spi_byte(unsigned char value);
 #define EP_CAN_BEGIN() do { CanSpi_CS=0; can_phase=0; } while(0)
 #define EP_SPI_CLOCK(b) do { EP_SSPBUF.value=can_spi_byte(b); } while(0)
 #endif
+#ifdef EP_TEST_MMC_ONLY
+static unsigned char sd_card_byte(unsigned char value);
+#define EP_SPI_CLOCK(b) do { EP_SSPBUF.value=sd_card_byte(b); } while(0)
+#endif
 static void ep_test_delay_us(void);
 #define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
 #include <math.h>
@@ -120,6 +124,40 @@ static unsigned char can_spi_byte(unsigned char v) {
         if (can_addr==0x0f) can_regs[0x0e]=can_regs[0x0f];
     }
     return 0;
+}
+#endif
+#ifdef EP_TEST_MMC_ONLY
+/* Byte-level SD card model; a command response begins after its CRC. */
+static unsigned char sd_frame[6],sd_count,sd_reply[530],sd_card[512],sd_is_sdhc=1,sd_reject;
+static unsigned int sd_head,sd_tail,sd_write_pos;
+static unsigned long sd_last_addr;
+static unsigned char sd_card_byte(unsigned char v) {
+    if (Mmc_Chip_Select) { sd_count=0; sd_head=sd_tail=0; return 255; }
+    if (sd_head<sd_tail) return sd_reply[sd_head++];
+    if (sd_write_pos) {
+        if (sd_write_pos==1) { if(v==0xfe) ++sd_write_pos; return 255; }
+        if (sd_write_pos<=513) sd_card[sd_write_pos-2]=v;
+        if (++sd_write_pos==516) { sd_write_pos=0; sd_head=0; sd_tail=3; sd_reply[0]=sd_reject?11:5; sd_reply[1]=0; sd_reply[2]=255; }
+        return 255;
+    }
+    if (!sd_count && (v&0xc0)!=0x40) return 255;
+    sd_frame[sd_count++]=v;
+    if (sd_count<6) return 255;
+    sd_count=0; sd_head=0;sd_tail=1;sd_reply[0]=0;
+    unsigned char cmd=sd_frame[0]&63;
+    unsigned long arg=((unsigned long)sd_frame[1]<<24)|((unsigned long)sd_frame[2]<<16)|((unsigned long)sd_frame[3]<<8)|sd_frame[4];
+    if (cmd==0 || cmd==55) sd_reply[0]=1;
+    else if (cmd==8) {
+        sd_reply[0]=sd_is_sdhc?1:5;
+        if (sd_is_sdhc) { sd_reply[1]=sd_reply[2]=0;sd_reply[3]=1;sd_reply[4]=0xaa;sd_tail=5; }
+    } else if (cmd==58) {sd_reply[1]=sd_is_sdhc?0xc0:0x80;sd_reply[2]=0xff;sd_reply[3]=sd_reply[4]=0;sd_tail=5;}
+    else if (cmd==17 || cmd==10 || cmd==9) {
+        sd_last_addr=arg;sd_reply[sd_tail++]=0xfe;
+        unsigned int n=cmd==17?512:16;
+        for (unsigned int i=0;i<n;i++) sd_reply[sd_tail++]=sd_card[i];
+        sd_reply[sd_tail++]=0xff; sd_reply[sd_tail++]=0xff;
+    } else if (cmd==24) {sd_write_pos=1;sd_last_addr=arg;}
+    return 255;
 }
 #endif
 static unsigned char cancel_once;
@@ -457,6 +495,18 @@ int main(void) {
           !can_regs[0x2c] && !can_regs[0x2d],"RTR, rollover and overflow on receive");
     can_regs[0x50]=8; CHECK(!CANSPIWrite(0x1,payload,1,255) && !CANSPIRead(&id,payload,&len,&flags),"full TX and empty RX");
     CANSPISetFilter(3,0x321,_CANSPI_CONFIG_STD_MSG); CHECK(can_regs[0x10]==0x64 && can_regs[0x11]==0x20,"filter register bank");
+#elif defined(EP_TEST_MMC_ONLY)
+    unsigned char buf[16]; for (unsigned i=0;i<16;++i) buf[i]=(unsigned char)i;
+    CHECK(!Mmc_Init() && ep_sd_state.block_address,"SDHC SPI negotiation");
+    CHECK(!Mmc_Write_Start(123) && sd_last_addr==123 && Mmc_Write_End() && Mmc_Read_Start(0),"short write stays open and blocks a second operation");
+    for (unsigned int i=0;i<32;++i) Mmc_Write_Chunk(buf,16);
+    CHECK(Mmc_Write_Chunk(buf,1) && !Mmc_Write_End() && sd_card[511]==15,"write exactly 512 bytes and wait through busy");
+    CHECK(!Mmc_Read_Start(123) && !Mmc_Read_Chunk(buf,16) && buf[15]==15 && !Mmc_Read_End(),"chunk read and early end");
+    CHECK(!Mmc_Read_Cid(buf) && !Mmc_Read_Csd(buf) && buf[3]==3,"16-byte CID and CSD");
+    sd_is_sdhc=0; CHECK(!Mmc_Init() && !ep_sd_state.block_address && !Mmc_Read_Start(123) && sd_last_addr==123UL*512 && !Mmc_Read_End(),"SDSC byte addressing");
+    CHECK(Mmc_Read_Start(0x800000UL),"byte-address overflow rejected");
+    sd_reject=1; Mmc_Write_Start(1);for (unsigned int i=0;i<32;++i) Mmc_Write_Chunk(buf,16);
+    CHECK(Mmc_Write_End() && Mmc_Chip_Select,"reject data response token");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

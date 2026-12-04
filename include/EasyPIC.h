@@ -93,6 +93,7 @@
 #include "easypic/spi_t6963c.h"
 #include "easypic/touch_panel.h"
 #include "easypic/canspi.h"
+#include "easypic/mmc.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

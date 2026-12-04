@@ -488,3 +488,15 @@ The example uses 2752/2374 words and 139/137 RAM bytes at -O0/-O2.
 1 internal call for `filter`, `mode`, `receive`, `send`, `timing`.
 
 2 internal calls for `init`.
+
+### Raw SD/MMC storage
+
+Use a 3.3 V socket and electrically compatible SPI levels between the PIC and card. Wire RC3 to CLK, RC5 to DI, RC4 to DO and RC0 to CS. Provide a pullup on DO. The read-only example lights RB0 and sends the first 16 bytes of sector zero on RC6 at 9600 8N1. RB1 indicates initialization or read failure. gpsim checked start clocks, CMD0 CRC and the missing-card indication. The host card model checked reads, writes, token rejection and both address conventions.
+
+The example uses 2304/1960 words and 105/103 RAM bytes at -O0/-O2.
+
+0 internal calls for `end_read`, `read`, `ready`, `reserve`, `token`, `write`.
+
+1 internal call for `command`, `end_write`.
+
+2 internal calls for `init`, `register`, `start`.

@@ -205,6 +205,10 @@ Done for the eight PIC touch-panel calls using the transistor-based controller. 
 
 Done for the eight public MCP2515 calls. Normal, listen-only, configuration, sleep and loopback modes, both identifier sizes and remote frames are supported. The controller and oscillator are external.
 
+## Raw SD/MMC storage
+
+Partial. CID, CSD and initialization use the 7.x names. Raw sector reads/writes use chunks because the one-buffer and multi-block APIs require a 512-byte caller buffer. That exceeds total PIC RAM by 144 bytes and the example RAM budget by 328 bytes. FAT is unavailable with that buffer contract.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

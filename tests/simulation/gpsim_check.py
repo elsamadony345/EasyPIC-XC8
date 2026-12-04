@@ -557,6 +557,25 @@ def sc_canspi(hexf):
     return timing and expected in transactions and [2,0x30,11] in transactions, "MCP2515 timing, ID 0x321, DLC 2, PI payload and TXREQ on SPI"
 
 
+def sc_mmc(hexf):
+    wiring = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup NoCard",
+                         "node sdi", "attach sdi NoCard.pin portc4"])
+    events, _ = run_gpsim(hexf, 650000, ["portc","sspbuf","portb"], wiring)
+    selected = False
+    idle = 0; frame=[]; commands=[]
+    for _,reg,value in events:
+        if reg=="portc":
+            active=not(value&1)
+            if selected and not active and frame: commands.append(frame); frame=[]
+            selected=active
+        elif reg=="sspbuf":
+            if selected: frame.append(value)
+            elif not commands and value==255: idle+=1
+    cmd0=[255,0x40,0,0,0,0,0x95]
+    out=series(events,"portb")
+    return idle>=10 and any(f[:7]==cmd0 for f in commands) and out and (out[-1][1]&3)==2, f"startup idle bytes {idle}, CMD0 retries {len(commands)}, missing-card LED {out[-1:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -734,6 +753,7 @@ SCENARIOS = {
     "spi_t6963c": sc_spi_t6963c,
     "touch_panel": sc_touch_panel,
     "canspi": sc_canspi,
+    "mmc": sc_mmc,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

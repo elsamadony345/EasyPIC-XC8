@@ -295,6 +295,10 @@ Use `TP_Init(width,height,readX,readY)` with two distinct AN channels. The two d
 
 Call SPI1_Init, then CANSPIInitialize(SJW,BRP,PHSEG1,PHSEG2,PROPSEG,flags). Timing arguments are counts starting at one. At 16 MHz MCP2515 oscillator, (1,2,3,3,1) gives 500 kbit/s. Mode changes requesting a wait have a bounded poll. Program masks, filters and timing in configuration mode. CANSPIWrite returns 255 when it queues a frame. CANSPIRead returns 255 when it consumes one; provide an eight-byte receive buffer. Flags use the PIC 7.x bit conventions.
 
+## Raw SD/MMC storage
+
+Mmc_Init returns 0 on success and negotiates SDHC/SDXC block or SDSC/MMC byte addressing. Read_Cid and Read_Csd take 16-byte outputs. For a sector, call Mmc_Read_Start(sector), Mmc_Read_Chunk(buffer,count) repeatedly, then Mmc_Read_End. End discards unread bytes. For writes use Write_Start/Write_Chunk/Write_End with the Mmc_ prefix. A short write returns an error and remains open until its full 512 bytes arrive. A rejected token or a programming timeout returns an error. Leave SPI and chip select exclusively with the transfer until End. Data CRC is disabled in SPI mode.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

@@ -65,6 +65,7 @@ void main(void) {
 | SPI T6963C graphic LCD | Added T6963C controller text and graphics over MCP23S17 | XC8, host and gpsim |
 | Resistive touch panel | Added two-axis resistive touch sensing and corner calibration | XC8, host and gpsim |
 | MCP2515 CAN over SPI | Added MCP2515 CAN frames, masks, filters and timing over hardware SPI | XC8, host and gpsim |
+| Raw SD/MMC storage | Added chunked 512-byte SD/MMC sector transfers and card identification | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |
