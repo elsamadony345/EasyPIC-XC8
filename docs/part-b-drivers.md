@@ -1,4 +1,4 @@
-# Part B device driver report
+# EasyPIC-XC8 0.6.0 device driver report
 
 PIC16F877A at 20 MHz, XC8 4.00. Each pair below gives the -O0 and -O2
 measurements in that order. Flash and RAM come from the linked example maps and
@@ -14,6 +14,7 @@ state. They describe complete firmware images. All fit within 4096 words and
 | B2 R307 | 1744 / 1565 | 102 / 100 | 3 / 3 |
 | B3 HC-SR04, one channel | 1748 / 1622 | 95 / 95 | 3 / 3 |
 | B4 servo, two channels | 1335 / 1284 | 88 / 88 | 2 / 2 |
+| B4 servo, aligned selective build | 510 / 463 | 44 / 44 | 2 / 2 |
 | B5 DFPlayer, 64-byte queue | 1308 / 1264 | 144 / 144 | 4 / 4 |
 | B6 AT24C256 | 1905 / 1697 | 90 / 90 | 4 / 4 |
 | B7 link, UART1 receiver | 1410 / 1318 | 92 / 92 | 2 / 2 |
@@ -84,7 +85,7 @@ series resistors. These pin maps correspond to the standalone examples.
 | B4 Servo | `b46ef90` | 460/460 | 311/311 |
 | B5 DFPlayer | `154ea66` | 470/470 | 316/316 |
 | B6 AT24C | `2a7aa56` | 480/480 | 323/323 |
-| B7 Link | Commit adding this report | 504/504 | 332/332 |
+| B7 Link | `372e5a8` | 504/504 | 332/332 |
 
 ## Verification evidence
 
@@ -97,6 +98,30 @@ corruption and receive errors.
 At both optimization levels gpsim checked the RC522 transactions, R307
 password and count replies, a 1 ms sonar echo followed by a missing echo,
 two servo pulse widths and frame intervals, DFPlayer 0x12 output, 24C256
-write/readback and link reception and transmission. The final build passed 60/60 gpsim
-scenarios at each optimization level and 14/14 translator checks. The 0.6.0 release tag
-and its clean-checkout verification follow the coordinated application migration.
+write/readback and link reception and transmission. The Part B baseline passed 60/60 gpsim scenarios at each optimization level
+and 14/14 translator checks. The additional aligned-servo example measured rising
+edges one instruction cycle apart and 20.077 / 20.073 ms frame periods. Its
+ISR makes zero calls. The standard example retains the 10 ms offset.
+
+## SmartParking-XC8 integration
+
+Parking commit `d715289` uses the seven drivers with the existing board wiring.
+Board 1 uses Fosc/64 (312.5 kHz) for RFID and keeps the eight fingerprint users
+and four guest card IDs. Board 2 uses named DFPlayer tracks in `/MP3`, including
+`/MP3/0001.mp3` for guests. It retains the aligned 1443/2000 µs gate pulses,
+eight-wrap echo timeout, original log format and LCD text.
+
+| Final firmware | Flash words -O0 / -O2 | RAM bytes -O0 / -O2 | Deepest foreground calls | Interrupt entry | Worst total |
+|---|---:|---:|---:|---:|---:|
+| Board 1 | 3982 / 3350 | 98 / 98 | 6 | 0 | 6/8 |
+| Board 2 | 7914 / 6904 | 233 / 233 | 6 | 1 | 7/8 |
+
+XC8 4.00 built all four images with zero warnings and warning 1393 promoted to
+an error. Measurements use the linked maps, call graphs and ROM table dispatches.
+The XC8 board host checks passed 24/24 and 26/26, and the mikroC equivalents
+passed 22/22 and 54/54. The per-operation depths above cover the seven new
+drivers. [Core library depths and math mappings](release-0.5.0.md)
+
+Physical acceptance remains open for the two boards, including logic-level
+measurements, servo endpoints, empty-floor calibration, actual audio playback
+and EEPROM persistence. The bench procedures above describe each driver check.

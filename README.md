@@ -37,11 +37,11 @@ void main(void) {
 
 [Release measurements, commits and bench procedures](docs/release-0.5.0.md)
 
-[Part B driver measurements, call depths and bench wiring](docs/part-b-drivers.md)
+[0.6.0 device drivers, parking firmware measurements and bench wiring](docs/part-b-drivers.md)
 
 | Module | API | Status |
 |---|---|---|
-| MFRC522 reader (extension) | `RFID_Init`, `RFID_GetCard`, `RC522_*` | Unreleased. XC8, register-model and gpsim coverage |
+| MFRC522 reader (extension) | `RFID_Init`, `RFID_GetCard`, `RC522_*` | XC8, register-model and gpsim coverage |
 | R307 fingerprint sensor (extension) | `fp_init`, `fp_enroll`, `fp_identify`, `fp_delete`, packet access | UART1 at 57600 8N1 |
 | HC-SR04 sonar (extension) | `Sonar_Init`, `Sonar_ReadMM`, `Sonar_Calibrate`, `Sonar_Update`, `Sonar_Present`, `Sonar_FloorMM` | 1–4 sensors on Timer0 |
 | Timer1 servo (extension) | `Servo_Init`, `Servo_Set_us`, `SERVO_ISR` | 1–2 independent 50 Hz outputs |
