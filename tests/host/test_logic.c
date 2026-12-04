@@ -77,6 +77,10 @@ static char *ks_resource(unsigned long offset, unsigned int wanted, unsigned int
 }
 static unsigned char ks_ram[2][8][64], ks_x[2], ks_page[2], ks_latch[2], ks_high;
 #endif
+#ifdef EP_TEST_T6963C_ONLY
+static unsigned char tc_ram[128],tc_recent,tc_previous,tc_read;
+static unsigned int tc_ptr,tc_state[4];
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -137,6 +141,21 @@ static void ep_test_delay_us(void) {
         }
     }
     ks_high = GLCD_EN;
+#endif
+#ifdef EP_TEST_T6963C_ONLY
+    if (!T6963C_ctrlrd) EP_PORTD.value=T6963C_ctrlcd ? 3u : tc_read;
+    if (!T6963C_ctrlwr && T6963C_ctrlrst) {
+        unsigned char d=EP_PORTD.value;
+        if (!T6963C_ctrlcd) { tc_previous=tc_recent; tc_recent=d; }
+        else if (d==0x24) tc_ptr=tc_previous | ((unsigned)tc_recent<<8);
+        else if (d>=0x40 && d<=0x43) tc_state[d-0x40]=tc_previous | ((unsigned)tc_recent<<8);
+        else if (tc_ptr<sizeof tc_ram) {
+            if (d==0xc0) tc_ram[tc_ptr++]=tc_recent;
+            else if (d==0xc5) tc_read=tc_ram[tc_ptr];
+            else if ((d & 0xf8u)==0xf8u) tc_ram[tc_ptr]|=(unsigned char)(1u<<(d&7u));
+            else if ((d & 0xf8u)==0xf0u) tc_ram[tc_ptr]&=(unsigned char)~(1u<<(d&7u));
+        }
+    }
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -295,6 +314,17 @@ int main(void) {
     CHECK(ks_ram[0][5][10]==1 && ks_ram[0][5][11]==2, "short external bitmap chunks");
     Glcd_Write_Text("Hi",60,2,1);
     CHECK(ks_ram[0][2][60]==127 && ks_ram[1][2][0]==127,"font across banks");
+#elif defined(EP_TEST_T6963C_ONLY)
+    T6963C_init(24,16,8);
+    CHECK(tc_state[0]==48 && tc_state[1]==3 && tc_state[2]==0 && tc_state[3]==3, "T6963C RAM layout");
+    T6963C_grFill(0); T6963C_dot(9,2,1); CHECK(tc_ram[7]==0x40, "bit set in graphic cell");
+    T6963C_dot(9,2,2); CHECK(!tc_ram[7],"inverted graphic bit");
+    T6963C_setTxtPanel(1); T6963C_write_text("AB",0,1,T6963C_ROM_MODE_OR);
+    CHECK(tc_ram[105]==33 && tc_ram[106]==34 && tc_state[0]==48, "offscreen text and ROM encoding");
+    T6963C_displayTxtPanel(1); CHECK(tc_state[0]==102,"present second text panel");
+    static const unsigned char stripe[]={0x80,0x40};
+    T6963C_sprite(0,0,stripe,8,2); CHECK(tc_ram[0]==0x80 && tc_ram[3]==0x40, "row-packed sprite");
+    T6963C_line(0,4,15,4,1); CHECK(tc_ram[12]==255 && tc_ram[13]==255, "continuous raster line");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

@@ -241,6 +241,21 @@ portion of a source image at a pixel-aligned screen position. Set_Ext_Buffer
 registers a reader for Ext_Image and Ext_PartialImage. The reader may return
 a short chunk. A null or empty result stops the draw.
 
+## T6963C graphic LCD
+
+Initialize with `T6963C_init(width,height,fontWidth)`. Match the panel's font
+strap (5–8 pixels per cell). The default data pins are RD0–RD7 and active-low
+WR/RD, C/D and active-low RESET are RB0–RB3. Tie active-low CE to ground.
+`T6963C_dataPort` and the four `T6963C_ctrl*` pin/direction pairs select
+other wiring. Panel 0 uses graphic RAM followed by text RAM. Panel 1 has the
+same layout immediately afterwards. DisplayGrPanel/DisplayTxtPanel select
+what is visible; SetGrPanel/SetTxtPanel select the drawing destination.
+Address units are controller RAM bytes. Text coordinates are character cells.
+Graphics use pixel coordinates and BLACK, WHITE or INVERT. Raw bus operations
+poll STA0 and STA1, with a bounded wait for a disconnected controller.
+Images are row-major, high bit first within each 5–8 pixel cell. Use
+Set_Ext_Buffer with Ext_Image/Ext_PartialImage to stream an external image.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

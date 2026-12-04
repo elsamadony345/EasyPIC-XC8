@@ -375,3 +375,19 @@ The example uses 1766/1683 words and 74 RAM bytes. It uses no hardware timer.
 | 2 | Init, Line, H_Line, V_Line, Rectangle, Box, rounded rectangles, circles, PartialImage, Ext_Image, Ext_PartialImage |
 
 An application-supplied external reader must also fit its caller's remaining stack.
+
+### T6963C graphic LCD
+
+For the 240×128 example, select the 8-pixel font on the panel. Connect
+D0–D7 to RD0–RD7, WR/RD/C-D/RESET to RB0–RB3 in order, and CE to ground.
+Set panel contrast and power to the panel specification. The example displays
+`PIC` in the first three text cells. gpsim decoded controller RAM settings
+and character-ROM bytes at both levels. The example uses 1948/1847 program
+words and 90/92 PIC RAM bytes. A complete external VRAM panel uses 4320
+bytes for this geometry. Two independent panels require 8640 on the display.
+No MCU timer is needed.
+
+Raw command/data, ready, cursor height and reader registration have depth
+zero. Pointer, dot/bit, text, ordinary fills, panel selection, cursor/layer
+controls and full images reach one internal call. Init, panelFill, shapes,
+sprites and partial images reach two, excluding the user's callback body.

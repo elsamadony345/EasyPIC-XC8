@@ -30,6 +30,8 @@
 
 * Added a framebuffer-free KS0108 graphic LCD driver.
 
+* Added T6963C controller, graphic and text panels and streamed bitmap drawing.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

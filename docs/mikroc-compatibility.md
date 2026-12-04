@@ -169,6 +169,12 @@ Partial. The parallel controller, RAM access, drawing primitives, fixed-cell
 font, text, in-memory images and external bitmap readers are supported.
 The Visual GLCD advanced-font container is outside the fixed-cell font implementation.
 
+## T6963C graphic LCD
+
+Partial. The controller, internal-ROM text, cursor, two panels, pixel and
+shape operations, sprites and bitmap streaming are supported. Advanced
+Visual GLCD font containers require a separate resource-format decoder.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

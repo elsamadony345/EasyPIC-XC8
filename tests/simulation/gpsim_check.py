@@ -410,6 +410,31 @@ def sc_glcd(hexf):
     return all(enabled) and row[60:65]==bytes([127,8,8,8,127]) and any(row[66:71]), "page 2 displays Hi across the two KS0108 chips"
 
 
+def sc_t6963c(hexf):
+    wiring = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup S0",
+                        "module load pullup S1", "node d0 d1", "attach d0 S0.pin portd0",
+                        "attach d1 S1.pin portd1"])
+    events, _ = run_gpsim(hexf, 2200000, ["portb","portd"], wiring)
+    ctrl = data = ptr = 0
+    params, mem, settings = [], {}, {}
+    for _, reg, value in events:
+        if reg == "portd": data = value
+        else:
+            if not ctrl & 1 and value & 1 and ctrl & 8:
+                if ctrl & 4:
+                    if data in (0x24,0x40,0x41,0x42,0x43) and len(params)>=2:
+                        word = params[-2] | (params[-1]<<8)
+                        if data==0x24: ptr=word
+                        else: settings[data]=word
+                    if data==0xc0 and params:
+                        mem[ptr]=params[-1]; ptr+=1
+                    params=[]
+                else: params.append(data)
+            ctrl=value
+    out = bytes(mem.get(3840+i,255) for i in range(3))
+    return settings=={0x40:3840,0x41:30,0x42:0,0x43:30} and out==bytes([48,41,35]), f"area/home {settings}, ROM text bytes {list(out)}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -579,6 +604,7 @@ SCENARIOS = {
     "flash": sc_flash,
     "expander": sc_expander,
     "glcd": sc_glcd,
+    "t6963c": sc_t6963c,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
