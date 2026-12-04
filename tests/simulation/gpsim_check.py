@@ -330,6 +330,26 @@ def sc_manchester(hexf):
     return series(events, "portb")[-1][1] == byte and observed == pattern, f"received and echoed 0x{byte:02x} at 500 bit/s"
 
 
+def sc_ps2(hexf):
+    times = {"clk": [], "data": []}
+    for i, (byte, corrupt) in enumerate([(0x12,0), (0x1c,0), (0xf0,0), (0x12,0), (0x1c,0), (0x32,1)]):
+        bits = [(byte >> n) & 1 for n in range(8)]
+        frame = [0] + bits + [1 ^ (sum(bits) & 1) ^ corrupt, 1]
+        for n, data in enumerate(frame):
+            edge = 6000 + i * 14000 + n * 400
+            times["data"].append((edge, data))
+            times["clk"].extend([(edge+100, 0),(edge+300, 1)])
+    script = []
+    for signal, pin in [("clk",1),("data",0)]:
+        pairs = times[signal]
+        script.extend(["stimulus asynchronous_stimulus", "initial_state 1", "start_cycle 0",
+                       "{ " + ", ".join(f"{c}, {v}" for c, v in pairs) + " }",
+                       f"name {signal}", "end", f"node n{pin}", f"attach n{pin} portd{pin} {signal}"])
+    events, _ = run_gpsim(hexf, 120000, ["txreg"], "\n".join(script))
+    out = bytes(v for _, v in series(events, "txreg"))
+    return out == b"Aa", f"Shift/make/break/parity sequence produced {out!r}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -494,6 +514,7 @@ SCENARIOS = {
     "soft_spi": sc_soft_spi,
     "onewire": sc_onewire,
     "manchester": sc_manchester,
+    "ps2": sc_ps2,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

@@ -20,6 +20,8 @@
 
 * Added Manchester transmit, receive, synchronization and ISR cancellation.
 
+* Added scan-set-2 PS/2 keyboard reception.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

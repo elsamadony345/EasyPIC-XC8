@@ -1,6 +1,6 @@
 # Host-side unit tests (gcc). The PIC itself is tested with XC8 + gpsim (see docs/testing.md).
 CFLAGS = -std=c11 -Wall -Wextra -Wno-unknown-pragmas -Wno-unused-function -I mock -I ../../include
-MODULES = MANCHESTER ONEWIRE SOFT_SPI SOFT_I2C
+MODULES = PS2 MANCHESTER ONEWIRE SOFT_SPI SOFT_I2C
 MODULE_TESTS = $(addprefix ../../build/host/test_logic_,$(MODULES))
 test: $(MODULE_TESTS) test_logic test_logic_i2c test_logic_keypad
 	@set -e; for binary in $(MODULE_TESTS); do "$$binary"; done

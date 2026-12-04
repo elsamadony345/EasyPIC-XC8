@@ -52,6 +52,7 @@ void main(void) {
 | Software SPI | Added a full-duplex software SPI master | XC8, host and gpsim |
 | OneWire | Added standard-speed 1-Wire transfers and a DS18B20 thermometer example | XC8, host and gpsim |
 | Manchester link | Added Manchester transmit, receive, synchronization and ISR cancellation | XC8, host and gpsim |
+| PS/2 keyboard | Added scan-set-2 PS/2 keyboard reception | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

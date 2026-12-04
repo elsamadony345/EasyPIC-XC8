@@ -176,6 +176,15 @@ or 255 on failure. Either call buffers the received byte. `Man_Receive(&err)`
 consumes that byte or waits for another. A break from an ISR has zero calls.
 Select each pin with `MANTXPIN` or `MANRXPIN` and its matching `_Direction`.
 
+## PS/2 keyboard
+
+Pull up clock and data to 5 V. After `Ps2_Config()`, poll
+`Ps2_Key_Read(&value,&special,&pressed)` frequently. A return of 1 delivers
+an event. Printable US-layout characters are ASCII. Special keys use the PIC
+key codes, including Enter 13, Shift 21 and arrows 30–33. Pressed is 1 for
+make and 0 for break. Parity errors and incomplete frames deliver no event.
+Select `PS2_Data`, `PS2_Clock` and both `_Direction` settings before inclusion.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

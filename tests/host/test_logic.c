@@ -157,6 +157,20 @@ int main(void) {
           "consecutive Manchester frames ending in zero");
     wave_mode = 2; MANRXPIN = 1;
     CHECK(Man_Receive(&err) == 0 && err == 255, "Manchester ISR cancellation");
+#elif defined(EP_TEST_PS2_ONLY)
+    unsigned char key = 0, special = 0, down = 0;
+    Ps2_Config(); PS2_Data = PS2_Clock = 1;
+    CHECK(!Ps2_Key_Read(&key,&special,&down), "idle PS/2 input");
+    #define EP_KEY(code) ep_ps2_decode((code), &key, &special, &down)
+    CHECK(EP_KEY(0x12) && special && down && key == 21 && EP_KEY(0x1c) && key == 'A', "left Shift");
+    CHECK(!EP_KEY(0xf0) && EP_KEY(0x12) && !down && EP_KEY(0x1c) && key == 'a', "break prefix");
+    CHECK(EP_KEY(0x58) && EP_KEY(0x58) && EP_KEY(0x1c) && key == 'A', "Caps Lock typematic");
+    CHECK(!EP_KEY(0xe0) && EP_KEY(0x75) && special && key == 32, "extended arrow");
+    CHECK(EP_KEY(0x77) && EP_KEY(0x70) && key == '0' && !special, "numeric keypad");
+    static const unsigned char pause[] = {0xe1,0x14,0x77,0xe1,0xf0,0x14,0xf0,0x77};
+    for (unsigned i=0; i<7; ++i) CHECK(!EP_KEY(pause[i]), "Pause sequence prefix");
+    CHECK(EP_KEY(pause[7]) && key==24 && special && down, "Pause");
+    #undef EP_KEY
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

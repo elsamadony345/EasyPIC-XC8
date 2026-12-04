@@ -317,3 +317,13 @@ A transmitted 0xA6 appears on PORTB and is echoed at 500 bit/s. The receiver
 must already be listening. The example uses 609/540 program words and 30 RAM
 bytes. Send, Send_Init and the Break macro make zero internal calls. Receive,
 Receive_Init and Synchro each make one. The link uses no timers.
+
+### PS/2 keyboard
+
+Connect a 5 V PS/2 keyboard's DATA to RD0 and CLK to RD1; pull each line to
+5 V with 4.7 kΩ and join grounds. Connect RC6 to a 5 V compatible serial
+adapter RX at 9600 8N1. Holding Shift while pressing A prints `A`; releasing
+Shift and pressing A prints `a`. gpsim reproduced those events and rejected
+a bad-parity frame at both optimization levels. The example uses 1291/1142
+program words and 46 RAM bytes. Config uses zero internal calls and Key_Read
+uses two. The driver uses no timer.

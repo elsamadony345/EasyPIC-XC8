@@ -140,6 +140,12 @@ Partial. All six PIC entry points are available. EasyPIC uses its own
 500 bit/s frame marker and decodes this rate. Both endpoints should use the
 documented frame format.
 
+## PS/2 keyboard
+
+Partial. Both PIC calls support scan set 2, US printable keys, modifiers,
+F1–F12, keypad, navigation, Print Screen and Pause. Lock state is local to the
+PIC. Keyboard LED commands and alternate national layouts are outside this driver.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
