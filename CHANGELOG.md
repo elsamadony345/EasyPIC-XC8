@@ -24,6 +24,8 @@
 
 * Added addressed half-duplex RS-485 master and slave messaging.
 
+* Added guarded four-word program flash writes with linker-reserved storage.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

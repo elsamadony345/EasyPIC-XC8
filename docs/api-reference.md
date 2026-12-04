@@ -199,6 +199,17 @@ On the wire, delimit with 96/A9 hex and escape 96/A9/7D as 7D followed by
 the byte XOR 20 hex. The body is slave address, length (bit 7 for replies),
 payload, and CRC-8 with polynomial 07 and initial value zero.
 
+## Program flash
+
+Call `FLASH_Read(word_address)` for a 14-bit program word. Define
+`EASYPIC_FLASH_FIRST_WORD` and the exclusive `EASYPIC_FLASH_END_WORD` above
+the include to enable `FLASH_Write(address, words)`. The four-word-aligned
+interval reserves program space in the link. Pass four 16-bit words starting
+at an aligned address inside that interval. The chip writes their low 14 bits
+and automatically erases the destination block. An invalid constant address
+is a compilation error. An invalid runtime write is ignored. Reprogramming
+the firmware can reinitialize this region. It must be writable in the config bits.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

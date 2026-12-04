@@ -337,3 +337,14 @@ address 7 echoes a received payload. gpsim sent one byte and observed the
 reply plus DE remaining asserted through the final stop bit. The example
 uses 1059/925 words and 63 RAM bytes. Master and slave Init use zero
 internal calls, Send and Receive each use two. UART1 is the only peripheral.
+
+### Program flash
+
+The example reserves word addresses 0x1FF8 through 0x1FFF in the linker map.
+Connect RB1 through 1 kΩ and an LED to ground. Successful readback of four
+programmed 14-bit words lights RB1. The example skips the write when all
+four already match. gpsim observed four latch loads and successful readback
+at both levels. XC8 used 789/748 program words and 42/41 RAM bytes, including
+the reserved program words. Read has zero internal calls. Write has at most
+one when reading the source from ROM. Code execution pauses during the final
+erase/write, typically 4 ms per DS39582C §3.6. No timer is claimed.

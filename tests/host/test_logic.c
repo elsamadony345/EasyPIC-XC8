@@ -12,6 +12,12 @@ static void ep_test_delay_us(void);
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef EP_TEST_FLASH_ONLY
+#define EASYPIC_FLASH_FIRST_WORD 0x1ff8u
+#define EASYPIC_FLASH_END_WORD 0x2000u
+static void ep_test_flash_cycle(void);
+#define EP_MOCK_NOP() ep_test_flash_cycle()
+#endif
 #include "EasyPIC.h"
 
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -29,6 +35,23 @@ static unsigned char slave_present, slave_byte, slots_read, read_active, sampled
 #ifdef EP_TEST_MANCHESTER_ONLY
 static unsigned char wave_mode;
 static unsigned long waveform_start;
+#endif
+#ifdef EP_TEST_FLASH_ONLY
+static uint16_t flash_page[8];
+static unsigned char flash_writes;
+static void ep_test_flash_cycle(void) {
+    unsigned index = EP_EEADR.value & 7u;
+    if (EP_EECON1.F7 && EP_EECON1.F0) {
+        EP_EEDATA.value = (unsigned char)flash_page[index];
+        EP_EEDATH.value = (unsigned char)(flash_page[index] >> 8);
+        EP_EECON1.F0 = 0;
+    }
+    if (EP_EECON1.F7 && EP_EECON1.F2 && EP_EECON1.F1 && EP_EECON2 == 0xaa && !EP_INTCON.F7) {
+        flash_page[index] = (uint16_t)((EP_EEDATH.value << 8) | EP_EEDATA.value);
+        ++flash_writes;
+        EP_EECON1.F1 = 0;
+    }
+}
 #endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
@@ -189,6 +212,18 @@ int main(void) {
     EP_FEED(ep_rs_crc(ep_rs_crc(0,7),0)); EP_FEED(0xa9);
     CHECK(out[4] == 255 && !out[3], "resync and zero-length frame");
     #undef EP_FEED
+#elif defined(EP_TEST_FLASH_ONLY)
+    uint16_t words[] = {0xffff,0x1234,0x56,0x2048};
+    EP_INTCON.F7 = 1;
+    FLASH_Write(0x1ff8u,words);
+    CHECK(flash_writes == 4 && !EP_EECON1.F2 && EP_INTCON.F7, "flash four loads and relock");
+    CHECK(FLASH_Read(0x1ff8u)==0x3fff && FLASH_Read(0x1ff9u)==0x1234 &&
+          FLASH_Read(0x1ffau)==0x56 && FLASH_Read(0x1ffbu)==0x2048, "14-bit flash readback");
+    volatile uint16_t bad = 0x1ff9u;
+    FLASH_Write(bad,words); bad = 0; FLASH_Write(bad,words);
+    CHECK(flash_writes == 4, "runtime alignment and region guards");
+    EP_INTCON.F7 = 0; FLASH_Write(0x1ffcu, words);
+    CHECK(!EP_INTCON.F7 && flash_writes == 8, "preserve disabled interrupts");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

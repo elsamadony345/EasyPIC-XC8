@@ -21,4 +21,5 @@ for OPT in -O0 -O2; do
   echo "== compile tests $OPT";     bash "$HERE/build.sh" "$T/compile" "$OPT" "$ROOT"/tests/compile/*.c
 done
 
+python3 -I "$ROOT/tests/feasibility/flash_check.py"
 exec python3 -I "$HERE/grade_xc8.py" "$ROOT"

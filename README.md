@@ -54,6 +54,7 @@ void main(void) {
 | Manchester link | Added Manchester transmit, receive, synchronization and ISR cancellation | XC8, host and gpsim |
 | PS/2 keyboard | Added scan-set-2 PS/2 keyboard reception | XC8, host and gpsim |
 | RS-485 | Added addressed half-duplex RS-485 master and slave messaging | XC8, host and gpsim |
+| Program flash | Added guarded four-word program flash writes with linker-reserved storage | XC8, host and gpsim |
 | Sprint | `sprintf`, `sprinti`, `sprintl` | Integer formats, XC8 + gpsim |
 | Conversions | `FloatToStr`, hex, zero padding, `IntToStr`, `WordToStr`, `ByteToStr`, `LongToStr`, `Ltrim` ... | ✅ verified |
 | LCD 16x2 / 20x4 (HD44780, 4-bit; up to three internal calls) | `Lcd_Init`, `Lcd_Out`, `Lcd_Cmd(_LCD_CLEAR)` ... | ✅ verified |

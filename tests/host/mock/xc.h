@@ -1,6 +1,10 @@
 /* Host-only mock of <xc.h> for syntax checks and unit tests. NOT for PIC builds. */
 #ifndef MOCK_XC_H
 #define MOCK_XC_H
+#ifndef EP_MOCK_NOP
+#define EP_MOCK_NOP() ((void)0)
+#endif
+#define __nop() EP_MOCK_NOP()
 #define _16F877A 1
 #define __at(a)
 extern unsigned long mock_cycles;

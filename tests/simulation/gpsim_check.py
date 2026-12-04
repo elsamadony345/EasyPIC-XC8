@@ -372,6 +372,13 @@ def sc_rs485(hexf):
     return bool(ok), f"echo bytes {[v for _,v in out]}, DE transitions {direction}"
 
 
+def sc_flash(hexf):
+    events, _ = run_gpsim(hexf, 250000, ["portb","eecon1","eeadr"])
+    writes = [(c, v) for c,v in series(events,"eecon1") if v & 0x86 == 0x86]
+    pins = series(events,"portb")
+    return bool(pins and pins[-1][1] & 2 and len(writes) >= 4), f"program writes {len(writes)}, RB1 readback {pins[-1:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -538,6 +545,7 @@ SCENARIOS = {
     "manchester": sc_manchester,
     "ps2": sc_ps2,
     "rs485": sc_rs485,
+    "flash": sc_flash,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

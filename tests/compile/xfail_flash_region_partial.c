@@ -1,0 +1,5 @@
+/* EXPECT-ERROR: define both EASYPIC_FLASH_FIRST_WORD and EASYPIC_FLASH_END_WORD */
+#define _XTAL_FREQ 20000000UL
+#define EASYPIC_FLASH_FIRST_WORD 0x100
+#include "EasyPIC.h"
+void main(void) {}

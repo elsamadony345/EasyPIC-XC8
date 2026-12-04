@@ -151,6 +151,13 @@ PIC. Keyboard LED commands and alternate national layouts are outside this drive
 Partial. All six master/slave calls and PIC receive-buffer layouts are
 supported over UART1. EasyPIC defines its own escaped wire framing and CRC.
 
+## Program flash
+
+Done for the two applicable PIC16F877A commands, `FLASH_Read` and
+`FLASH_Write`. This part erases a four-word block as part of writing it.
+The separate erase call targets PIC16 parts without automatic erase/write.
+Byte reads and size-suffixed PIC18 routines use a different addressing model.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image
