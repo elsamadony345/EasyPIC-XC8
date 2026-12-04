@@ -197,6 +197,10 @@ Partial. MCP23S17 bus cycles, ordinary text, drawing and internal/external bitma
 
 Partial. The MCP23S17 version supports the ordinary T6963C text, drawing and image operations. Advanced Visual GLCD font containers are outside the fixed text implementation.
 
+## Resistive touch panel
+
+Done for the eight PIC touch-panel calls using the transistor-based controller. Calibration and thresholds use native 10-bit ADC counts (0–1023). The default threshold is 975, equivalent to 3900 on a 12-bit ADC.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

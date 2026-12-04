@@ -91,6 +91,7 @@
 #include "easypic/spi_lcd8.h"
 #include "easypic/spi_glcd.h"
 #include "easypic/spi_t6963c.h"
+#include "easypic/touch_panel.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

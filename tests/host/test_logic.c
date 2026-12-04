@@ -6,6 +6,10 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_TOUCH_PANEL_ONLY
+static unsigned int ep_test_touch_adc(unsigned char channel);
+#define EP_TP_SAMPLE ep_test_touch_adc
+#endif
 static void ep_test_delay_us(void);
 #define EP_MOCK_DELAY_US_HOOK() ep_test_delay_us()
 #include <math.h>
@@ -86,6 +90,15 @@ static unsigned int tc_ptr,tc_state[4];
 #ifdef EP_TEST_S1D13700_ONLY
 static unsigned char s1_mem[128], s1_cmd, s1_index, s1_addr_low;
 static unsigned int s1_ptr;
+#endif
+#ifdef EP_TEST_TOUCH_PANEL_ONLY
+static unsigned int tp_test_x,tp_test_y,tp_presence,tp_wait_release;
+static unsigned int ep_test_touch_adc(unsigned char ch) {
+    if (DriveA) return ch == 0 ? tp_test_x : 0;
+    if (DriveB) return ch == 1 ? tp_test_y : 0;
+    if (tp_wait_release) { --tp_wait_release; return 1023; }
+    return tp_presence;
+}
 #endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
@@ -394,6 +407,20 @@ int main(void) {
     exp_regs[0x13] = 0;
     SPI_T6963C_writeData(0x55);
     CHECK(exp_regs[0x15] == 0x98 && !SPI_T6963C_waitReady(), "busy timeout avoids writing");
+#elif defined(EP_TEST_TOUCH_PANEL_ONLY)
+    unsigned int x=999,y=999,l,r,b,t;
+    TP_Init(101,51,0,1); TP_Set_ADC_Threshold(900);
+    CHECK(!TP_Press_Detect() && TP_Get_Coordinates(&x,&y) && x==999 && y==999,"released touch preserves outputs");
+    tp_test_x=100; tp_test_y=820; tp_wait_release=1; TP_Calibrate_Bottom_Left();
+    tp_test_x=900; tp_test_y=180; tp_wait_release=1; TP_Calibrate_Upper_Right();
+    TP_Get_Calibration_Consts(&l,&r,&b,&t);
+    CHECK(l==100 && r==900 && b==820 && t==180,"capture opposite corners and wait for release");
+    tp_presence=1000; tp_test_x=500; tp_test_y=500;
+    CHECK(!TP_Get_Coordinates(&x,&y) && x==50 && y==25,"calibrated midpoint");
+    tp_test_y=179; CHECK(TP_Get_Coordinates(&x,&y) && x==50 && y==25,"outside range preserves both coordinates");
+    TP_Set_Calibration_Consts(900,100,180,820);
+    tp_test_x=100; tp_test_y=180;
+    CHECK(!TP_Get_Coordinates(&x,&y) && x==100 && y==50,"inverted axes and inclusive edge");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

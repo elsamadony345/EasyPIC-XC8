@@ -532,6 +532,15 @@ def sc_spi_t6963c(hexf):
     return settings == {0x40:3840,0x41:30,0x42:0,0x43:30} and chars == [48,41,35], f"T6963C RAM layout {settings}, text {chars}"
 
 
+def sc_touch_panel(hexf):
+    wiring = analog_source(2.5) + "\n" + "module load pullup YSRC\nYSRC.voltage = 4.8\nYSRC.resistance = 1000\nnode yan\nattach yan porta1 YSRC.pin"
+    events, _ = run_gpsim(hexf, 750000, ["portc","txreg"], wiring)
+    coords = [v for _,v in series(events,"txreg")]
+    drives = [v & 3 for _,v in series(events,"portc")]
+    ok = len(coords)>=2 and 62<=coords[0]<=64 and 1<=coords[1]<=3 and 1 in drives and 2 in drives
+    return ok, f"fixed ADC nodes, first coordinate {coords[:2]}, both electrode drive phases {1 in drives and 2 in drives}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -707,6 +716,7 @@ SCENARIOS = {
     "spi_lcd8": sc_spi_lcd8,
     "spi_glcd": sc_spi_glcd,
     "spi_t6963c": sc_spi_t6963c,
+    "touch_panel": sc_touch_panel,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

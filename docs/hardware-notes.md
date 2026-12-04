@@ -464,3 +464,15 @@ The example uses 2422/2279 words and 117/119 RAM bytes at -O0/-O2.
 2 internal calls for `bit`, `config`, `cursor`, `dot`, `enable`, `fill`, `image`, `panel`, `ptr`, `text_run`.
 
 3 internal calls for `init`, `line`, `panel_fill`, `partial`, `shape`.
+
+### Resistive touch panel
+
+Use the four-wire MikroE TouchPanel Controller transistor board. Wire DriveA/DriveB to RC0/RC1 and BOTTOM (ReadX)/LEFT (ReadY) to AN0/AN1. Connect the panel ribbon, supply and ground. A press produces pairs of binary x/y bytes on RC6 at 9600 8N1. The example maps 128×64 pixels. gpsim applied 2.5 V and 4.8 V, observed both drive phases and decoded (63, 2). The press, release and calibration cases used the host ADC model. No timer is used.
+
+The example uses 1893/1759 words and 121/121 RAM bytes at -O0/-O2.
+
+0 internal calls for `get`, `input`, `reserve`, `set`.
+
+1 internal call for `axis`, `init`, `pressed`, `scale`.
+
+2 internal calls for `calibrate`, `coordinates`.
