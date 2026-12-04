@@ -14,6 +14,8 @@
 
 * Added a software I²C master with clock stretching and receive cancellation.
 
+* Added a full-duplex software SPI master.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

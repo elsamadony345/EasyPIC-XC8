@@ -288,3 +288,12 @@ acknowledges address 0x52 for reading holds RB1 low. The example uses
 505/421 words at -O0/-O2 and 13 RAM bytes. Init, Start, Write, Read and Stop
 each use one internal call. Break is an ISR-safe flag store with zero calls.
 No timer or MSSP is needed.
+
+### Software SPI
+
+Connect RD4 (SDO) to RD3 (SDI), attach a logic analyzer to RD2 (clock), and
+connect an LED through 1 kΩ from RB1 to ground. The example lights RB1 after
+receiving its own 0xA5. gpsim measured clock periods of 257–258 cycles at
+-O0 and 251–252 at -O2, or about 19.4/19.9 kHz at 20 MHz. The example uses
+294/275 words and 11 RAM bytes. Init and Read have zero internal calls and
+Write has one. No timer or MSSP is used.

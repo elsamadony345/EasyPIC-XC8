@@ -20,6 +20,9 @@ static unsigned char closed_columns[4], release_after;
 #ifdef EP_TEST_SOFT_I2C_ONLY
 static unsigned char stretch_ticks, hold_data, target_ack, scl_was_high, clock_edges;
 #endif
+#ifdef EP_TEST_SOFT_SPI_ONLY
+static unsigned char wire_byte, clk_edges;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -36,6 +39,13 @@ static void ep_test_delay_us(void) {
     scl_was_high = Soft_I2C_Scl;
     Soft_I2C_Sda = Soft_I2C_Sda_Direction && !hold_data && !(target_ack && clock_edges == 9);
     if (stretch_ticks && !--stretch_ticks) Soft_I2C_Break();
+#endif
+#ifdef EP_TEST_SOFT_SPI_ONLY
+    if (SoftSpi_CLK) {
+        wire_byte = (unsigned char)((wire_byte << 1) | (SoftSpi_SDO != 0));
+        ++clk_edges;
+        SoftSpi_SDI = !SoftSpi_SDO;
+    }
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -85,6 +95,13 @@ int main(void) {
     Soft_I2C_Init(); Soft_I2C_Start();
     hold_data = 1;
     CHECK(Soft_I2C_Write(0x80) == 1 && ep_si_abort, "arbitration loss when SDA held low");
+#elif defined(EP_TEST_SOFT_SPI_ONLY)
+    Soft_SPI_Init();
+    CHECK(!SoftSpi_CLK && !SoftSpi_CLK_Direction && !SoftSpi_SDO_Direction && SoftSpi_SDI_Direction,
+          "software SPI idle and directions");
+    CHECK(Soft_SPI_Read(0xa6) == 0x59 && wire_byte == 0xa6 && clk_edges == 8, "full-duplex SPI");
+    Soft_SPI_Write(0x81);
+    CHECK(wire_byte == 0x81 && clk_edges == 16 && !SoftSpi_CLK, "SPI write and idle");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

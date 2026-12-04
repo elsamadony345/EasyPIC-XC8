@@ -24,7 +24,7 @@
 enum {
     ep_app = 1, ep_spi, ep_i2c, ep_pwm, ep_motor, ep_usart,
     ep_lcd_rs, ep_lcd_en, ep_lcd_d4, ep_lcd_d5, ep_lcd_d6, ep_lcd_d7, ep_lcd_rw,
-    ep_soft_tx, ep_soft_rx, ep_motor_in1, ep_motor_in2, ep_motor2_in1, ep_motor2_in2, ep_si_scl, ep_si_sda, ep_keypad
+    ep_soft_tx, ep_soft_rx, ep_motor_in1, ep_motor_in2, ep_motor2_in1, ep_motor2_in2, ep_si_scl, ep_si_sda, ep_sspi_clock, ep_sspi_in, ep_sspi_out, ep_keypad
 };
 
 #ifdef EASYPIC_RESERVE_TIMER0

@@ -124,6 +124,11 @@ interrupts declared as `void interrupt()` (XC8: `void __interrupt() isr(void)`).
 Done for the six PIC calls. The XC8 write status also reports a target NACK.
 The driver supports clock stretching and uses external pull-ups, with no MSSP dependency.
 
+## Software SPI
+
+Done for the three PIC calls. The clock idles low, data launches on rising
+and is sampled at falling edges (SPI mode 1). The software clock is nominally 20 kHz.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

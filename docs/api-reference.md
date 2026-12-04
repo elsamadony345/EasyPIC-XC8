@@ -149,6 +149,13 @@ ends a read with NACK. Finish with `Soft_I2C_Stop()`. Clock stretching
 waits for SCL to rise. An ISR can call the zero-stack `Soft_I2C_Break()`
 to cancel that wait. Call Init again once the bus is free after a break or collision.
 
+## Software SPI
+
+Call `Soft_SPI_Init()` once. `Soft_SPI_Read(tx)` transmits and receives one
+byte, MSB first. `Soft_SPI_Write(tx)` discards the received byte. Set all six
+`SoftSpi_CLK`, `SoftSpi_SDI`, `SoftSpi_SDO` and matching `_Direction` macros
+before the include to move the pins. Set up chip select separately.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.

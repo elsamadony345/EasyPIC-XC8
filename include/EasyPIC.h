@@ -77,6 +77,7 @@
 #include "easypic/spi.h"
 #include "easypic/i2c.h"
 #include "easypic/soft_i2c.h"
+#include "easypic/soft_spi.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

@@ -251,6 +251,18 @@ def sc_soft_i2c(hexf):
     return bool(ok), f"START, SDA on rising SCL {bits}, STOP, NACK on RB1"
 
 
+def sc_soft_spi(hexf):
+    wiring = "node loopback\nattach loopback portd3 portd4"
+    events, _ = run_gpsim(hexf, 16000, ["portd", "portb"], wiring)
+    outputs = series(events, "portd")
+    clocks = [(cy, int(bool(now & 16))) for (_, prev), (cy, now) in zip(outputs, outputs[1:])
+              if prev & 4 and not now & 4]
+    bits = [bit for _, bit in clocks]
+    periods = [b[0] - a[0] for a, b in zip(clocks, clocks[1:])]
+    ok = bits == [1,0,1,0,0,1,0,1] and all(220 <= p <= 280 for p in periods)
+    return bool(ok and series(events, "portb")[-1][1] & 2), f"falling-edge bits {bits}, periods {periods}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -412,6 +424,7 @@ SCENARIOS = {
     "keypad": sc_keypad,
     "sound": sc_sound,
     "soft_i2c": sc_soft_i2c,
+    "soft_spi": sc_soft_spi,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
