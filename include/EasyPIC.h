@@ -30,9 +30,9 @@
 #define EASYPIC_H
 
 #define EASYPIC_VERSION_MAJOR 0
-#define EASYPIC_VERSION_MINOR 4
+#define EASYPIC_VERSION_MINOR 5
 #define EASYPIC_VERSION_PATCH 0
-#define EASYPIC_VERSION_STRING "0.4.0"
+#define EASYPIC_VERSION_STRING "0.5.0"
 
 #ifndef _XTAL_FREQ
 #error "EasyPIC: add  #define _XTAL_FREQ 20000000UL  (your oscillator in Hz) above #include \"EasyPIC.h\""

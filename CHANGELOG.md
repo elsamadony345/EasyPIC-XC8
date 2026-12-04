@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-04
 
 * Applied the HD44780 Return Home execution time to both instruction encodings on parallel and SPI displays.
 
