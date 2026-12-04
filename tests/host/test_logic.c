@@ -14,6 +14,25 @@ static int fails, checks;
     CHECK(strcmp(b, expect) == 0, #fn "(%ld) = \"%s\", want \"%s\"", (long)(val), b, expect); } while (0)
 
 int main(void) {
+#ifdef EP_TEST_I2C_ONLY
+    /* I2C: SSPADD at compile time */
+    CHECK(EP_I2C_SSPADD(100000) == 49 && EP_I2C_OK(100000), "I2C 100 kHz -> SSPADD 49");
+    CHECK(EP_I2C_SSPADD(400000) == 11 && EP_I2C_OK(400000), "I2C 400 kHz -> SSPADD 11");
+    CHECK(!EP_I2C_OK(5000) && !EP_I2C_OK(2000000), "I2C out of range");
+    I2C1_Init(100000);
+    CHECK(EP_SSPADD.value == 49 && EP_SSPCON.value == 0x28 && EP_SSPSTAT.value == 0x80, "I2C1_Init regs");
+    EP_SSPCON2.value = 0x01;               /* mock: SEN never clears -> timeout, no hang */
+    CHECK(I2C1_Start() == 1 && I2C1_Error() == 1, "I2C start times out instead of hanging");
+    EP_SSPCON2.value = 0; EP_SSPSTAT.value = 0;
+    (void)I2C1_Start();                    /* mock SEN never clears by itself, so only check it was set */
+    CHECK(EP_SSPCON2.F0 == 1, "I2C1_Start sets SEN on an idle bus");
+
+#else
+    volatile unsigned char clock_source = 0;
+    CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");
+    CHECK(!EP_IS_INTEGER_CONSTANT(clock_source++), "runtime SPI clock is classified as dynamic");
+    CHECK(clock_source == 0, "resource checks do not evaluate a volatile argument");
+
     /* Conversions: right-justified, mikroC widths */
     STR(ByteToStr, 0, "  0", 4);      STR(ByteToStr, 7, "  7", 4);     STR(ByteToStr, 255, "255", 4);
     STR(ShortToStr, -128, "-128", 5); STR(ShortToStr, 5, "   5", 5);   STR(ShortToStr, 127, " 127", 5);
@@ -79,23 +98,11 @@ int main(void) {
     /* SPI: mode 0 by default, DIV16 advanced */
     SPI1_Init();
     CHECK(EP_SSPCON.value == 0x20 && EP_SSPSTAT.value == 0x40, "SPI1_Init = mode 0, Fosc/4 (%02X %02X)", EP_SSPCON.value, EP_SSPSTAT.value);
-    CHECK(TRISCbits.TRISC3 == 0 && TRISCbits.TRISC5 == 0 && TRISCbits.TRISC4 == 1, "SPI pins");
+    CHECK(EP_TRISC.F3 == 0 && EP_TRISC.F5 == 0 && EP_TRISC.F4 == 1, "SPI pins");
     SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV16, _SPI_DATA_SAMPLE_END, _SPI_CLK_IDLE_HIGH, _SPI_IDLE_2_ACTIVE);
     CHECK(EP_SSPCON.value == 0x31 && EP_SSPSTAT.value == 0x80, "SPI advanced (%02X %02X)", EP_SSPCON.value, EP_SSPSTAT.value);
     EP_SSPSTAT.F0 = 1;                     /* mock: transfer already complete */
     CHECK(SPI1_Read(0x37) == 0x37, "SPI1_Read returns SSPBUF");
-
-    /* I2C: SSPADD at compile time */
-    CHECK(EP_I2C_SSPADD(100000) == 49 && EP_I2C_OK(100000), "I2C 100 kHz -> SSPADD 49");
-    CHECK(EP_I2C_SSPADD(400000) == 11 && EP_I2C_OK(400000), "I2C 400 kHz -> SSPADD 11");
-    CHECK(!EP_I2C_OK(5000) && !EP_I2C_OK(2000000), "I2C out of range");
-    I2C1_Init(100000);
-    CHECK(EP_SSPADD.value == 49 && EP_SSPCON.value == 0x28 && EP_SSPSTAT.value == 0x80, "I2C1_Init regs");
-    EP_SSPCON2.value = 0x01;               /* mock: SEN never clears -> timeout, no hang */
-    CHECK(I2C1_Start() == 1 && I2C1_Error() == 1, "I2C start times out instead of hanging");
-    EP_SSPCON2.value = 0; EP_SSPSTAT.value = 0;
-    (void)I2C1_Start();                    /* mock SEN never clears by itself, so only check it was set */
-    CHECK(EP_SSPCON2.F0 == 1, "I2C1_Start sets SEN on an idle bus");
 
     /* Soft UART: frame timing and final idle level */
     CHECK(EP_SUART_CYCLES == 520 && EP_SUART_OK(9600) && !EP_SUART_OK(19200), "9600 baud = 520 cycles/bit");
@@ -106,6 +113,7 @@ int main(void) {
     CHECK(mock_cycles == 10UL * EP_SUART_BIT_DELAY, "10 bit times (%lu)", mock_cycles);
     CHECK(PORTDbits.RD7 == 1 && EP_INTCON.F7 == 1, "stop bit high, GIE restored");
 
+#endif
     printf("%d/%d checks passed\n", checks - fails, checks);
     return fails ? 1 : 0;
 }

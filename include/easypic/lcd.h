@@ -24,7 +24,17 @@
 #ifndef EASYPIC_LCD_H
 #define EASYPIC_LCD_H
 
-#if !defined(LCD_RS)
+#if defined(LCD_RS) || defined(LCD_EN) || defined(LCD_D4) || \
+    defined(LCD_D5) || defined(LCD_D6) || defined(LCD_D7) || \
+    defined(LCD_RS_Direction) || defined(LCD_EN_Direction) || defined(LCD_D4_Direction) || \
+    defined(LCD_D5_Direction) || defined(LCD_D6_Direction) || defined(LCD_D7_Direction)
+#if !defined(LCD_RS) || !defined(LCD_EN) || !defined(LCD_D4) || \
+    !defined(LCD_D5) || !defined(LCD_D6) || !defined(LCD_D7) || \
+    !defined(LCD_RS_Direction) || !defined(LCD_EN_Direction) || !defined(LCD_D4_Direction) || \
+    !defined(LCD_D5_Direction) || !defined(LCD_D6_Direction) || !defined(LCD_D7_Direction)
+#error "EasyPIC LCD: define all six data/control pins and their directions"
+#endif
+#else
   #define LCD_RS RB4_bit
   #define LCD_EN RB5_bit
   #define LCD_D4 RB0_bit
@@ -37,10 +47,9 @@
   #define LCD_D5_Direction TRISB1_bit
   #define LCD_D6_Direction TRISB2_bit
   #define LCD_D7_Direction TRISB3_bit
-#elif !defined(LCD_EN) || !defined(LCD_D4) || !defined(LCD_D5) || !defined(LCD_D6) || !defined(LCD_D7) || \
-      !defined(LCD_RS_Direction) || !defined(LCD_EN_Direction) || !defined(LCD_D4_Direction) || \
-      !defined(LCD_D5_Direction) || !defined(LCD_D6_Direction) || !defined(LCD_D7_Direction)
-  #error "EasyPIC LCD: you defined LCD_RS, so define all 12: LCD_RS LCD_EN LCD_D4..LCD_D7 and the matching *_Direction names"
+#endif
+#if defined(LCD_RW) != defined(LCD_RW_Direction)
+#error "EasyPIC LCD: LCD_RW requires the matching direction"
 #endif
 
 #ifndef LCD_COLUMNS
@@ -145,5 +154,22 @@ static void Lcd_Custom_Char(unsigned char location, const unsigned char *pattern
     for (i = 0; i < 8u; i++) Lcd_Chr_Cp((char)(pattern[i] & 0x1Fu));
     Lcd_Cmd(_LCD_FIRST_ROW);
 }
+
+#ifdef LCD_RW
+#define EP_LCD_RW_CLAIM EP_PIN_CLAIM(LCD_RW, ep_lcd_rw)
+#else
+#define EP_LCD_RW_CLAIM
+#endif
+#define EP_LCD_RESOURCES \
+    EP_PIN_CLAIM(LCD_RS, ep_lcd_rs); EP_PIN_CLAIM(LCD_EN, ep_lcd_en); \
+    EP_PIN_CLAIM(LCD_D4, ep_lcd_d4); EP_PIN_CLAIM(LCD_D5, ep_lcd_d5); \
+    EP_PIN_CLAIM(LCD_D6, ep_lcd_d6); EP_PIN_CLAIM(LCD_D7, ep_lcd_d7); EP_LCD_RW_CLAIM
+#define Lcd_Init() EP_CHECKED((Lcd_Init)(), EP_LCD_RESOURCES)
+#define Lcd_Cmd(cmd) EP_CHECKED((Lcd_Cmd)(cmd), EP_LCD_RESOURCES)
+#define Lcd_Out(row, col, text) EP_CHECKED((Lcd_Out)(row, col, text), EP_LCD_RESOURCES)
+#define Lcd_Out_Cp(text) EP_CHECKED((Lcd_Out_Cp)(text), EP_LCD_RESOURCES)
+#define Lcd_Chr(row, col, ch) EP_CHECKED((Lcd_Chr)(row, col, ch), EP_LCD_RESOURCES)
+#define Lcd_Chr_Cp(ch) EP_CHECKED((Lcd_Chr_Cp)(ch), EP_LCD_RESOURCES)
+#define Lcd_Custom_Char(loc, pattern) EP_CHECKED((Lcd_Custom_Char)(loc, pattern), EP_LCD_RESOURCES)
 
 #endif

@@ -29,12 +29,12 @@ static void ep_pwm_timer2_init(unsigned char pr2, unsigned char ckps) {
 
 /* The values are folded into enum constants first, so no constant comparison is left in
  * the generated code (XC8 warns (768)/(759) about those). */
-#define PWM1_Init(freq_hz) do { \
+#define EP_PWM_INIT(freq_hz) do { \
         EP_STATIC_CHECK(EP_PWM_FREQ_OK(freq_hz), pwm_frequency_out_of_range); \
         enum { ep_pwm_pr2_c = (int)EP_PWM_PR2(freq_hz, EP_PWM_PRE(freq_hz)), \
                ep_pwm_ckps_c = (int)EP_PWM_CKPS(freq_hz) }; \
         ep_pwm_timer2_init((unsigned char)ep_pwm_pr2_c, (unsigned char)ep_pwm_ckps_c); } while (0)
-#define PWM2_Init(freq_hz) PWM1_Init(freq_hz)
+
 
 /* duty 0..255 -> 10-bit compare value for the current period */
 static unsigned int ep_pwm_duty10(unsigned char duty) {
@@ -57,17 +57,17 @@ static void PWM2_Set_Duty(unsigned char new_duty) {
 }
 
 static void PWM1_Start(void) {
-    TRISC2_bit = 0;
+    EP_TRISC.F2 = 0;
     EP_CCP1CON.value = (unsigned char)((EP_CCP1CON.value & 0x30u) | 0x0Cu);  /* PWM mode */
     EP_T2CON.F2 = 1;                                                         /* TMR2ON */
 }
 static void PWM2_Start(void) {
-    TRISC1_bit = 0;
+    EP_TRISC.F1 = 0;
     EP_CCP2CON.value = (unsigned char)((EP_CCP2CON.value & 0x30u) | 0x0Cu);
     EP_T2CON.F2 = 1;
 }
 
-static void PWM1_Stop(void) { EP_CCP1CON.value = 0; RC2_bit = 0; }
-static void PWM2_Stop(void) { EP_CCP2CON.value = 0; RC1_bit = 0; }
+static void PWM1_Stop(void) { EP_CCP1CON.value = 0; EP_PORTC.F2 = 0; }
+static void PWM2_Stop(void) { EP_CCP2CON.value = 0; EP_PORTC.F1 = 0; }
 
 #endif

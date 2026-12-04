@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* XC8 verification now rejects warnings, unexpected diagnostics, and over-budget examples.
+* The compiler checks peripheral, timer, and GPIO ownership at public call sites.
+
 ## 0.4.0 - 2026-12-03
 
 * SPI1_Write and the I2C idle wait no longer call another library function, saving one hardware stack level (the PIC16 stack is 8 deep).

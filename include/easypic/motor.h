@@ -49,13 +49,21 @@
 #define MOTOR2_DRIVER MOTOR_DRIVER_HBRIDGE
 #endif
 
-#if MOTOR1_DRIVER == MOTOR_DRIVER_HBRIDGE && !defined(MOTOR1_IN1)
+#if defined(MOTOR1_IN1) || defined(MOTOR1_IN1_Direction) || defined(MOTOR1_IN2) || defined(MOTOR1_IN2_Direction)
+#if !defined(MOTOR1_IN1) || !defined(MOTOR1_IN1_Direction) || !defined(MOTOR1_IN2) || !defined(MOTOR1_IN2_Direction)
+#error "EasyPIC motor 1: define both direction pins and their TRIS bits"
+#endif
+#elif MOTOR1_DRIVER == MOTOR_DRIVER_HBRIDGE
   #define MOTOR1_IN1 RD0_bit
   #define MOTOR1_IN1_Direction TRISD0_bit
   #define MOTOR1_IN2 RD1_bit
   #define MOTOR1_IN2_Direction TRISD1_bit
 #endif
-#if MOTOR2_DRIVER == MOTOR_DRIVER_HBRIDGE && !defined(MOTOR2_IN1)
+#if defined(MOTOR2_IN1) || defined(MOTOR2_IN1_Direction) || defined(MOTOR2_IN2) || defined(MOTOR2_IN2_Direction)
+#if !defined(MOTOR2_IN1) || !defined(MOTOR2_IN1_Direction) || !defined(MOTOR2_IN2) || !defined(MOTOR2_IN2_Direction)
+#error "EasyPIC motor 2: define both direction pins and their TRIS bits"
+#endif
+#elif MOTOR2_DRIVER == MOTOR_DRIVER_HBRIDGE
   #define MOTOR2_IN1 RD2_bit
   #define MOTOR2_IN1_Direction TRISD2_bit
   #define MOTOR2_IN2 RD3_bit
@@ -162,17 +170,53 @@ static void Motor2_Set(signed char speed) { Motor2_Forward(speed > 0 ? (unsigned
   #define EP_M2_PINS_INIT() do { } while (0)
 #endif
 #ifdef MOTOR_USE_MOTOR2
-  #define EP_M2_PWM_START() do { PWM2_Set_Duty(0); PWM2_Start(); } while (0)
+  #define EP_M2_PWM_START() do { (PWM2_Set_Duty)(0); (PWM2_Start)(); } while (0)
 #else
   #define EP_M2_PWM_START() do { } while (0)
 #endif
 
 #define Motor_Init() do { \
+        EP_MOTOR_RESOURCES; \
         EP_M1_PINS_INIT(); EP_M2_PINS_INIT(); \
-        PWM1_Init(MOTOR_PWM_FREQ); \
-        PWM1_Set_Duty(0); PWM1_Start(); \
+        EP_PWM_INIT(MOTOR_PWM_FREQ); \
+        (PWM1_Set_Duty)(0); (PWM1_Start)(); \
         EP_M2_PWM_START(); \
         ep_m1_dir = 0; \
     } while (0)
+
+#if MOTOR1_DRIVER == MOTOR_DRIVER_HBRIDGE
+#define EP_M1_DIR_CLAIM EP_PIN_CLAIM(MOTOR1_IN1, ep_motor_in1); EP_PIN_CLAIM(MOTOR1_IN2, ep_motor_in2)
+#else
+#define EP_M1_DIR_CLAIM
+#endif
+#ifdef MOTOR_USE_MOTOR2
+#define EP_M2_PWM_CLAIM EP_CLAIM(pin_RC1, ep_motor)
+#if MOTOR2_DRIVER == MOTOR_DRIVER_HBRIDGE
+#define EP_M2_DIR_CLAIM EP_PIN_CLAIM(MOTOR2_IN1, ep_motor2_in1); EP_PIN_CLAIM(MOTOR2_IN2, ep_motor2_in2)
+#endif
+#else
+#define EP_M2_PWM_CLAIM
+#endif
+#ifndef EP_M2_DIR_CLAIM
+#define EP_M2_DIR_CLAIM
+#endif
+#define EP_MOTOR_RESOURCES EP_CLAIM(timer2, ep_motor); EP_CLAIM(pin_RC2, ep_motor); \
+    EP_M1_DIR_CLAIM; EP_M2_DIR_CLAIM; EP_M2_PWM_CLAIM
+#define Motor1_Forward(p) EP_CHECKED((Motor1_Forward)(p), EP_MOTOR_RESOURCES)
+#define Motor1_Set(s) EP_CHECKED((Motor1_Set)(s), EP_MOTOR_RESOURCES)
+#define Motor1_Stop() EP_CHECKED((Motor1_Stop)(), EP_MOTOR_RESOURCES)
+#if MOTOR1_DRIVER == MOTOR_DRIVER_HBRIDGE
+#define Motor1_Reverse(p) EP_CHECKED((Motor1_Reverse)(p), EP_MOTOR_RESOURCES)
+#define Motor1_Brake() EP_CHECKED((Motor1_Brake)(), EP_MOTOR_RESOURCES)
+#endif
+#ifdef MOTOR_USE_MOTOR2
+#define Motor2_Forward(p) EP_CHECKED((Motor2_Forward)(p), EP_MOTOR_RESOURCES)
+#define Motor2_Set(s) EP_CHECKED((Motor2_Set)(s), EP_MOTOR_RESOURCES)
+#define Motor2_Stop() EP_CHECKED((Motor2_Stop)(), EP_MOTOR_RESOURCES)
+#endif
+#if MOTOR2_DRIVER == MOTOR_DRIVER_HBRIDGE && defined(MOTOR_USE_MOTOR2)
+#define Motor2_Reverse(p) EP_CHECKED((Motor2_Reverse)(p), EP_MOTOR_RESOURCES)
+#define Motor2_Brake() EP_CHECKED((Motor2_Brake)(), EP_MOTOR_RESOURCES)
+#endif
 
 #endif

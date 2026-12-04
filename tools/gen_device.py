@@ -63,6 +63,16 @@ def main():
     for name, _ in SFRS:
         w(f"  #undef {name}\n  #define {name} EP_{name}")
     w("#endif\n")
+    w("/* Map each public bit spelling to its physical GPIO pin for resource checks. */")
+    for port, pins in PINS.items():
+        for obj in (f"PORT{port}bits", f"EP_PORT{port}"):
+            w(f"#define EP_PIN_HEAD_{obj} {port},")
+        for bit in pins:
+            w(f"#define R{port}{bit}_EP_PIN_TAIL ,{bit}")
+    for bit in range(8):
+        w(f"#define F{bit}_EP_PIN_TAIL ,{bit}")
+        w(f"#define B{bit}_EP_PIN_TAIL ,{bit}")
+    w("")
     w("#define EASYPIC_SFR_COUNT %d" % len(SFRS))
     w("\n#endif /* EASYPIC_DEVICE_PIC16F877A_H */")
     out = pathlib.Path(__file__).resolve().parent.parent / "include/devices/pic16f877a.h"

@@ -1124,6 +1124,67 @@ extern volatile ep_reg8_t EP_EECON1 __at(0x18C);
   #define EECON1 EP_EECON1
 #endif
 
+/* Map each public bit spelling to its physical GPIO pin for resource checks. */
+#define EP_PIN_HEAD_PORTAbits A,
+#define EP_PIN_HEAD_EP_PORTA A,
+#define RA0_EP_PIN_TAIL ,0
+#define RA1_EP_PIN_TAIL ,1
+#define RA2_EP_PIN_TAIL ,2
+#define RA3_EP_PIN_TAIL ,3
+#define RA4_EP_PIN_TAIL ,4
+#define RA5_EP_PIN_TAIL ,5
+#define EP_PIN_HEAD_PORTBbits B,
+#define EP_PIN_HEAD_EP_PORTB B,
+#define RB0_EP_PIN_TAIL ,0
+#define RB1_EP_PIN_TAIL ,1
+#define RB2_EP_PIN_TAIL ,2
+#define RB3_EP_PIN_TAIL ,3
+#define RB4_EP_PIN_TAIL ,4
+#define RB5_EP_PIN_TAIL ,5
+#define RB6_EP_PIN_TAIL ,6
+#define RB7_EP_PIN_TAIL ,7
+#define EP_PIN_HEAD_PORTCbits C,
+#define EP_PIN_HEAD_EP_PORTC C,
+#define RC0_EP_PIN_TAIL ,0
+#define RC1_EP_PIN_TAIL ,1
+#define RC2_EP_PIN_TAIL ,2
+#define RC3_EP_PIN_TAIL ,3
+#define RC4_EP_PIN_TAIL ,4
+#define RC5_EP_PIN_TAIL ,5
+#define RC6_EP_PIN_TAIL ,6
+#define RC7_EP_PIN_TAIL ,7
+#define EP_PIN_HEAD_PORTDbits D,
+#define EP_PIN_HEAD_EP_PORTD D,
+#define RD0_EP_PIN_TAIL ,0
+#define RD1_EP_PIN_TAIL ,1
+#define RD2_EP_PIN_TAIL ,2
+#define RD3_EP_PIN_TAIL ,3
+#define RD4_EP_PIN_TAIL ,4
+#define RD5_EP_PIN_TAIL ,5
+#define RD6_EP_PIN_TAIL ,6
+#define RD7_EP_PIN_TAIL ,7
+#define EP_PIN_HEAD_PORTEbits E,
+#define EP_PIN_HEAD_EP_PORTE E,
+#define RE0_EP_PIN_TAIL ,0
+#define RE1_EP_PIN_TAIL ,1
+#define RE2_EP_PIN_TAIL ,2
+#define F0_EP_PIN_TAIL ,0
+#define B0_EP_PIN_TAIL ,0
+#define F1_EP_PIN_TAIL ,1
+#define B1_EP_PIN_TAIL ,1
+#define F2_EP_PIN_TAIL ,2
+#define B2_EP_PIN_TAIL ,2
+#define F3_EP_PIN_TAIL ,3
+#define B3_EP_PIN_TAIL ,3
+#define F4_EP_PIN_TAIL ,4
+#define B4_EP_PIN_TAIL ,4
+#define F5_EP_PIN_TAIL ,5
+#define B5_EP_PIN_TAIL ,5
+#define F6_EP_PIN_TAIL ,6
+#define B6_EP_PIN_TAIL ,6
+#define F7_EP_PIN_TAIL ,7
+#define B7_EP_PIN_TAIL ,7
+
 #define EASYPIC_SFR_COUNT 51
 
 #endif /* EASYPIC_DEVICE_PIC16F877A_H */

@@ -23,7 +23,6 @@ void main(void) {
     if (UART1_Data_Ready()) { sink = (unsigned char)UART1_Read(); }
     sink = UART1_Tx_Idle();
     ADC_Init(); ADC_Init_Advanced(_ADC_AN0_ONLY); v = ADC_Read(0);
-    PWM1_Init(5000); PWM1_Set_Duty(128); PWM1_Start(); PWM2_Set_Duty(10); PWM2_Start(); PWM1_Stop(); PWM2_Stop();
     Motor_Init(); Motor1_Forward(50); Motor1_Reverse(50); Motor1_Brake(); Motor1_Set(-20); Motor1_Stop();
     Motor2_Forward(10); Motor2_Reverse(10); Motor2_Brake(); Motor2_Set(30); Motor2_Stop();
     while (1) { }

@@ -27,8 +27,8 @@
 static unsigned char ep_i2c_error;
 
 static void ep_i2c_init(unsigned char sspadd, unsigned char slew_off) {
-    TRISC3_bit = 1;                      /* datasheet: SCL/SDA pins as inputs, MSSP drives them */
-    TRISC4_bit = 1;
+    EP_TRISC.F3 = 1;                      /* datasheet: SCL/SDA pins as inputs, MSSP drives them */
+    EP_TRISC.F4 = 1;
     EP_SSPCON.value = 0x00;
     EP_SSPADD.value = sspadd;
     EP_SSPSTAT.value = slew_off ? 0x80u : 0x00u;  /* SMP = 1: slew control off (100 kHz) */
@@ -38,6 +38,7 @@ static void ep_i2c_init(unsigned char sspadd, unsigned char slew_off) {
 }
 
 #define I2C1_Init(clock) do { \
+        EP_I2C_RESOURCES; \
         EP_STATIC_CHECK(EP_I2C_OK(clock), i2c_clock_out_of_range); \
         ep_i2c_init((unsigned char)EP_I2C_SSPADD(clock), (unsigned char)((unsigned long)(clock) <= 100000UL)); \
     } while (0)
@@ -121,5 +122,13 @@ static unsigned char I2C1_Rd(unsigned char ack) {
     ep_i2c_wait_con2(0x10);
     return value;
 }
+
+#define I2C1_Start() EP_CHECKED((I2C1_Start)(), EP_I2C_RESOURCES)
+#define I2C1_Repeated_Start() EP_CHECKED((I2C1_Repeated_Start)(), EP_I2C_RESOURCES)
+#define I2C1_Stop() EP_CHECKED((I2C1_Stop)(), EP_I2C_RESOURCES)
+#define I2C1_Rd(ack) EP_CHECKED((I2C1_Rd)(ack), EP_I2C_RESOURCES)
+#define I2C1_Wr(data) EP_CHECKED((I2C1_Wr)(data), EP_I2C_RESOURCES)
+#define I2C1_Is_Idle() EP_CHECKED((I2C1_Is_Idle)(), EP_I2C_RESOURCES)
+#define I2C1_Error() EP_CHECKED((I2C1_Error)(), EP_I2C_RESOURCES)
 
 #endif

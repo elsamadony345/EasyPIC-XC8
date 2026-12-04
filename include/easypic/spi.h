@@ -36,9 +36,9 @@
 static void SPI1_Init_Advanced(unsigned char master, unsigned char data_sample,
                                unsigned char clock_idle, unsigned char transmit_edge) {
     EP_SSPCON.value = 0x00;                       /* module off while configuring */
-    TRISC3_bit = 0;                               /* SCK out (master) */
-    TRISC5_bit = 0;                               /* SDO out */
-    TRISC4_bit = 1;                               /* SDI in */
+    EP_TRISC.F3 = 0;                               /* SCK out (master) */
+    EP_TRISC.F5 = 0;                               /* SDO out */
+    EP_TRISC.F4 = 1;                               /* SDI in */
     EP_SSPSTAT.value = (unsigned char)((data_sample & 0x80u) | (transmit_edge & 0x40u));
     EP_SSPCON.value = (unsigned char)(0x20u | (clock_idle & 0x10u) | (master & 0x03u)); /* SSPEN */
 }
@@ -65,5 +65,14 @@ static void SPI1_Write(unsigned char data_out) {
     while (!EP_SSPSTAT.F0) { }
     (void)EP_SSPBUF.value;
 }
+
+/* A runtime master setting could select Timer2. It is legal unless another
+ * driver reserves that timer; plain oscillator divisors never reserve it. */
+#define SPI1_Init_Advanced(master, sample, idle, edge) \
+    EP_CHECKED((SPI1_Init_Advanced)(master, sample, idle, edge), EP_SPI_RESOURCES; \
+        EP_CLAIM_IF(timer2, ep_spi, __builtin_choose_expr(EP_IS_INTEGER_CONSTANT(master), \
+                             ((master) & 3u) == _SPI_MASTER_TMR2, 1)))
+#define SPI1_Read(out) EP_CHECKED((SPI1_Read)(out), EP_SPI_RESOURCES)
+#define SPI1_Write(out) EP_CHECKED((SPI1_Write)(out), EP_SPI_RESOURCES)
 
 #endif

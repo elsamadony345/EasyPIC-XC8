@@ -23,6 +23,13 @@
 #ifndef EASYPIC_SOFT_UART_H
 #define EASYPIC_SOFT_UART_H
 
+#if defined(SOFT_UART_TX) != defined(SOFT_UART_TX_Direction)
+#error "EasyPIC software UART: TX pin and direction must be defined together"
+#endif
+#if defined(SOFT_UART_RX) != defined(SOFT_UART_RX_Direction)
+#error "EasyPIC software UART: RX pin and direction must be defined together"
+#endif
+
 #if defined(SOFT_UART_TX) || defined(SOFT_UART_RX)
 
 #ifndef SOFT_UART_BAUD
@@ -42,6 +49,7 @@
 
 #define Soft_UART_Init(baud) do { \
         EP_STATIC_CHECK(EP_SUART_OK(baud), soft_uart_baud_must_equal_SOFT_UART_BAUD_and_be_in_range); \
+        EP_SOFT_TX_CLAIM; EP_SOFT_RX_CLAIM; \
         ep_soft_uart_pins(); \
     } while (0)
 
@@ -100,5 +108,19 @@ static char Soft_UART_Read(char *error) {
 #endif
 
 #endif /* SOFT_UART_TX || SOFT_UART_RX */
+
+#ifdef SOFT_UART_TX
+#define EP_SOFT_TX_CLAIM EP_PIN_CLAIM(SOFT_UART_TX, ep_soft_tx)
+#define Soft_UART_Write(data) EP_CHECKED((Soft_UART_Write)(data), EP_SOFT_TX_CLAIM)
+#define Soft_UART_Write_Text(text) EP_CHECKED((Soft_UART_Write_Text)(text), EP_SOFT_TX_CLAIM)
+#else
+#define EP_SOFT_TX_CLAIM
+#endif
+#ifdef SOFT_UART_RX
+#define EP_SOFT_RX_CLAIM EP_PIN_CLAIM(SOFT_UART_RX, ep_soft_rx)
+#define Soft_UART_Read(err) EP_CHECKED((Soft_UART_Read)(err), EP_SOFT_RX_CLAIM)
+#else
+#define EP_SOFT_RX_CLAIM
+#endif
 
 #endif

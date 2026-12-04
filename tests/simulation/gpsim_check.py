@@ -259,7 +259,19 @@ def sc_button(hexf):
     ok = len(toggles) == 1 and 5_000_000 + 20 * CYC_PER_MS <= toggles[0] <= 5_000_000 + 22 * CYC_PER_MS
     return ok, f"RB1 rising edges at cycles {toggles} (want exactly one, ~20 ms after the press at 5,000,000)"
 
+def sc_resources(hexf):
+    events, _ = run_gpsim(hexf, 1_600_000, ["pr2", "ccpr1l", "sspcon", "sspbuf"])
+    packets = series(events, "sspbuf")
+    transfers = [c for c, value in packets if value == 0xA5]
+    period_ok, _ = intervals_ok(transfers, 100 * CYC_PER_MS)
+    ok = (len(transfers) >= 3 and period_ok and series(events, "pr2")[-1][1] == 249
+          and series(events, "ccpr1l")[-1][1] == 125
+          and series(events, "sspcon")[-1][1] == 0x20)
+    return ok, f"5 kHz PWM at half duty; SPI A5 transfer cycles {transfers}"
+
+
 SCENARIOS = {
+    "resources": sc_resources,
     "blink_rb1": lambda h: sc_blink(h),
     "blink_rb1_dot": lambda h: sc_blink(h),
     "led_chase": lambda h: sc_sequence(h, "portb", [1, 2, 4, 8, 16, 32, 64, 128, 1, 2], 1000, 52_000_000),

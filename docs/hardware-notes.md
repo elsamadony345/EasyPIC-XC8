@@ -94,3 +94,46 @@ Rules of thumb:
 EasyPIC defines no ISR and enables no interrupt, so it never conflicts with your own
 `void __interrupt() isr(void)`. Library functions are not reentrant: do not call the same
 module (e.g. `Lcd_Out`) from both main code and an ISR.
+
+## Resource ownership
+
+The library checks direct public API calls throughout the application's .c file
+and included headers. Conflicting assignments name the shared peripheral or pin
+in the compiler diagnostic, such as `ep_conflict_mssp` or `ep_conflict_pin_RB4`.
+Two SPI devices can use the same bus with separate chip selects. Hardware I²C
+occupies RC3 and RC4. Hardware SPI occupies RC3–RC5. The USART occupies RC6/RC7.
+
+Both CCP PWM channels use Timer2 and must agree on its period. One PWM channel
+can be reinitialized at another frequency when used alone. The motor driver owns
+Timer2 and drives its configured CCP outputs. When Timer2 has another owner,
+choose an oscillator divisor for SPI at compile time. A runtime SPI master-mode
+selection is supported when Timer2 is free.
+
+Use complete data/direction pin groups. The LCD R/W signal and each software UART
+direction are independently optional pairs. Supported pin aliases identify the
+same physical GPIO in all register modes. Application writes to bare SFRs are
+outside the compiler's library ownership checks.
+
+### Foundation measurements
+
+XC8 v4.00, PIC16Fxxx_DFP 1.8.167, 20 MHz. The map of the resources example
+shows 303 words at -O0, 268 words at -O2, and 30 bytes RAM at either level.
+The include-only fixture uses 27/20 words and 5 bytes RAM respectively. The
+resources example has three calls below main. The ownership declarations use
+zero storage and zero hardware stack entries.
+
+Baseline deepest internal calls below each emitted public function, taking the
+maximum over both optimization levels and the compile fixtures, including XC8
+helpers. The LCD and motor paths above three require flattening before release.
+Use `python3 -I tools/xc8_usage.py build/xc8-O0/compile/t_all_api/t_all_api.lst`
+to reproduce paths in the build being inspected.
+
+| Internal calls | Functions |
+|---|---|
+| 0 | `ADC_Init_Advanced`, `EasyPIC_AllDigital`, `I2C1_Error`, `I2C1_Is_Idle`, `Ltrim`, `PWM1_Start`, `PWM1_Stop`, `PWM2_Start`, `PWM2_Stop`, `SPI1_Init_Advanced`, `SPI1_Read`, `SPI1_Write`, `Soft_UART_Read`, `Soft_UART_Write`, `UART1_Data_Ready`, `UART1_Read`, `UART1_Tx_Idle`, `UART1_Write`, `Vdelay_ms` |
+| 1 | `ADC_Init`, `Bcd2Dec`, `Button`, `Dec2Bcd`, `EEPROM_Read`, `EEPROM_Write`, `I2C1_Rd`, `I2C1_Repeated_Start`, `I2C1_Start`, `I2C1_Stop`, `I2C1_Wr`, `Soft_UART_Write_Text`, `UART1_Write_Text` |
+| 2 | `ADC_Read`, `ByteToStr`, `IntToStr`, `Lcd_Chr_Cp`, `Lcd_Cmd`, `LongToStr`, `LongWordToStr`, `PWM1_Set_Duty`, `PWM2_Set_Duty`, `ShortToStr`, `WordToStr` |
+| 3 | `Lcd_Custom_Char`, `Lcd_Init`, `Lcd_Out_Cp`, `Motor1_Brake`, `Motor1_Stop`, `Motor2_Brake`, `Motor2_Stop` |
+| 4 | `Lcd_Chr`, `Lcd_Out` |
+| 5 | `Motor1_Forward`, `Motor1_Reverse`, `Motor2_Forward`, `Motor2_Reverse` |
+| 6 | `Motor1_Set`, `Motor2_Set` |

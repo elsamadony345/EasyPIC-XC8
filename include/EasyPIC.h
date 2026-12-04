@@ -56,6 +56,7 @@
 
 #include "easypic/types.h"
 #include "devices/pic16f877a.h"
+#include "easypic/resources.h"
 #include "easypic/config.h"
 #include "easypic/delay.h"
 #include "easypic/gpio.h"
@@ -65,6 +66,7 @@
 #include "easypic/adc.h"
 #include "easypic/pwm.h"
 #include "easypic/motor.h"
+#include "easypic/pwm_resources.h"
 #include "easypic/eeprom.h"
 #include "easypic/spi.h"
 #include "easypic/i2c.h"

@@ -24,6 +24,10 @@ Status legend: **mikroC** = same name and argument order as mikroC PRO for PIC;
 | `SOFT_UART_BAUD` | 9600 | software UART baud, 1200..57600 at 20 MHz |
 | `SOFT_UART_RX_TIMEOUT_MS` | 100 | how long `Soft_UART_Read` waits for a start bit |
 
+Define `EASYPIC_RESERVE_TIMER0`, `EASYPIC_RESERVE_TIMER1`, or
+`EASYPIC_RESERVE_TIMER2` above the include when an application configures that
+timer directly. A library attempting to own the same timer then fails to build.
+
 ## Registers and pins
 
 | Form | Example | Notes |
@@ -93,7 +97,7 @@ right-aligned, space padded. `Ltrim(txt)` strips leading spaces in place and ret
 
 | Function | Notes |
 |---|---|
-| `PWM1_Init(freq)`, `PWM2_Init(freq)` | constant Hz; both share Timer2 (last call wins) |
+| `PWM1_Init(freq)`, `PWM2_Init(freq)` | constant Hz; shared Timer2 period must agree across active channels |
 | `PWM1_Set_Duty(0..255)`, `PWM2_Set_Duty` | 255 = 100 % (except when PR2 = 255) |
 | `PWM1_Start()`, `PWM2_Start()` | RC2 / RC1 output |
 | `PWM1_Stop()`, `PWM2_Stop()` | module off **and pin low** |
