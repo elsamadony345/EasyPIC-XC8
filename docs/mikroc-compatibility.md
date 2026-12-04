@@ -65,10 +65,10 @@ HD44780 text output retains its command timing with a three-call internal stack 
 | `ADC_Init_Advanced(...)` | takes PCFG (`_ADC_AN0_ONLY` ...) | Close (mikroC's argument set differs per device) | Verified |
 | `PWM1_Init(5000)` `PWM1_Set_Duty` `PWM1_Start` `PWM1_Stop` (+ PWM2) | same; Stop also drives the pin low | Exact | Verified (PR2/T2CON/CCP registers) |
 | DC motor | `Motor_Init`, `Motor1_Forward/Reverse/Brake/Stop/Set`, Motor2 | EasyPIC extension | Verified (H-bridge + single) |
-| `EEPROM_Read` `EEPROM_Write` | same; both wait for a running write, so the 20 ms delay after a write is optional | Exact | Host-tested |
+| `EEPROM_Read` `EEPROM_Write` | same; both wait for a running write, so the 20 ms delay after a write is optional | Exact | Host, XC8 and gpsim |
 | `SPI1_Init` `SPI1_Read` `SPI1_Write` | same; `SPI1_Init()` = mode 0 | Exact | Host-tested |
 | `SPI1_Init_Advanced(...)` | edge constants are `_SPI_ACTIVE_2_IDLE` / `_SPI_IDLE_2_ACTIVE` (named after the SSPSTAT.CKE bit) | Close | Host-tested |
-| `I2C1_Init` `I2C1_Start` `I2C1_Repeated_Start` `I2C1_Is_Idle` `I2C1_Wr` `I2C1_Rd` `I2C1_Stop` | same; every wait times out (~10 ms) instead of hanging; `I2C1_Error()` (ext) reports it | Exact | Host-tested |
+| `I2C1_Init` `I2C1_Start` `I2C1_Repeated_Start` `I2C1_Is_Idle` `I2C1_Wr` `I2C1_Rd` `I2C1_Stop` | same; every wait times out (~10 ms) instead of hanging; `I2C1_Error()` (ext) reports it | Exact | Host, XC8 and gpsim |
 | `Soft_UART_Init` `Soft_UART_Write` `Soft_UART_Read` | pins + baud are compile-time defines (`SOFT_UART_TX`, `SOFT_UART_BAUD`); `Soft_UART_Init(baud)` must match; `Soft_UART_Read` times out | Close | Host-tested |
 | `Keypad_Init`, `Keypad_Key_Press`, `Keypad_Key_Click` | Same calls, select the port with `KEYPAD_PORT` | Done | Matrix scanning simulated, click and release host-tested |
 | `Sound_Init`, `Sound_Play` | Same names, port/pin argument and Hz/ms units | Partial at high frequencies due to software timing | XC8 and gpsim |

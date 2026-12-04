@@ -535,4 +535,18 @@ Wire RB0 to an oscilloscope and RC6 to a 9600 8N1 serial receiver with common gr
 
 The example uses 1591/1504 words and 101/101 RAM bytes at -O0/-O2.
 
-0 internal calls for `_nibbles`.
+Byte and word operations, frequency queries and Swap have depth zero. VDelay_Advanced_ms has depth one, including the XC8 arithmetic helper.
+
+### Hardware I²C and internal EEPROM
+
+At 20 MHz, connect an address-0x50 EEPROM to RC3 (SCL) and RC4 (SDA)
+with 4.7 kΩ pull-ups to the bus supply and a common ground. The `i2c`
+example lights RB0 after an address ACK at 100 kHz, or RB1 on failure.
+The `eeprom` example writes 0x5A to internal EEPROM address 0x10 once
+per reset and lights RB0 after matching readback. Use series resistors for
+the LEDs. Both indicators were checked in gpsim at both optimization levels.
+
+| Example | Words -O0/-O2 | RAM bytes -O0/-O2 | Deepest internal calls |
+|---|---:|---:|---:|
+| i2c | 1228/1148 | 62/62 | 1 |
+| eeprom | 1034/1005 | 57/57 | 1 |

@@ -48,15 +48,17 @@ static void ep_i2c_init(unsigned char sspadd, unsigned char slew_off) {
    the wait loops do not spend a call level (the PIC16 return stack is only 8 deep). */
 #define EP_I2C_IDLE()  ((EP_SSPCON2.value & 0x1Fu) == 0u && !EP_SSPSTAT.F2)
 
+/* XC8 internal depth 0. */
 static unsigned char I2C1_Is_Idle(void) {
     return EP_I2C_IDLE() ? 1u : 0u;
 }
 
-static void ep_i2c_wait_idle(void) {
+static unsigned char ep_i2c_wait_idle(void) {
     unsigned int t = EP_I2C_TIMEOUT;
     while (!EP_I2C_IDLE()) {
-        if (--t == 0u) { ep_i2c_error = 1; return; }
+        if (--t == 0u) { ep_i2c_error = 1; return 0; }
     }
+    return 1;
 }
 
 /* Waits until `bit_mask` of SSPCON2 clears (the hardware clears it when done). */
@@ -68,59 +70,67 @@ static void ep_i2c_wait_con2(unsigned char bit_mask) {
 }
 
 /* 1 if a wait timed out since the last I2C1_Start (bus stuck, chip missing). */
+/* XC8 internal depth 0. */
 static unsigned char I2C1_Error(void) {
     return ep_i2c_error;
 }
 
+/* XC8 internal depth 1. */
 static unsigned char I2C1_Start(void) {
     ep_i2c_error = 0;
-    ep_i2c_wait_idle();
+    if (!ep_i2c_wait_idle()) return 1;
     EP_SSPCON2.F0 = 1;                   /* SEN */
     ep_i2c_wait_con2(0x01);
     return ep_i2c_error;                 /* 0 = OK, like mikroC */
 }
 
+/* XC8 internal depth 1. */
 static void I2C1_Repeated_Start(void) {
-    ep_i2c_wait_idle();
+    if (ep_i2c_error || !ep_i2c_wait_idle()) return;
     EP_SSPCON2.F1 = 1;                   /* RSEN */
     ep_i2c_wait_con2(0x02);
 }
 
+/* XC8 internal depth 1. */
 static void I2C1_Stop(void) {
-    ep_i2c_wait_idle();
+    if (!ep_i2c_wait_idle()) return;
     EP_SSPCON2.F2 = 1;                   /* PEN */
     ep_i2c_wait_con2(0x04);
 }
 
 /* Sends one byte. Returns 0 when the slave answered ACK, 1 for NACK or an error. */
+/* XC8 internal depth 1. */
 static unsigned char I2C1_Wr(unsigned char data_) {
     unsigned int t = EP_I2C_TIMEOUT;
-    ep_i2c_wait_idle();
+    if (ep_i2c_error || !ep_i2c_wait_idle()) return 1;
     EP_SSPCON.F7 = 0;                    /* clear WCOL */
+    EP_PIR1.F3 = 0;                     /* SSPIF marks the ninth clock / ACK. */
     EP_SSPBUF.value = data_;
-    while (EP_SSPSTAT.F0) {              /* BF: still shifting out */
+    if (EP_SSPCON.F7) { ep_i2c_error = 1; return 1; }
+    while (!EP_PIR1.F3) {
         if (--t == 0u) { ep_i2c_error = 1; return 1u; }
     }
-    ep_i2c_wait_idle();                  /* wait for the 9th (ACK) clock */
+    ep_i2c_wait_idle();
     if (ep_i2c_error) return 1u;
     return EP_SSPCON2.F6 ? 1u : 0u;      /* ACKSTAT: 0 = ACK */
 }
 
 /* Reads one byte. ack = 1: answer ACK (more bytes follow), ack = 0: NACK (last byte). */
+/* XC8 internal depth 1. */
 static unsigned char I2C1_Rd(unsigned char ack) {
     unsigned char value;
     unsigned int t = EP_I2C_TIMEOUT;
-    ep_i2c_wait_idle();
+    if (ep_i2c_error || !ep_i2c_wait_idle()) return 0xffu;
     EP_SSPCON2.F3 = 1;                   /* RCEN */
     while (!EP_SSPSTAT.F0) {             /* BF: byte received */
         if (--t == 0u) { ep_i2c_error = 1; return 0xFFu; }
     }
     value = EP_SSPBUF.value;
-    ep_i2c_wait_idle();
+    if (!ep_i2c_wait_idle()) return 0xffu;
     EP_SSPCON2.F5 = ack ? 0u : 1u;       /* ACKDT: 0 = ACK */
     EP_SSPCON2.F4 = 1;                   /* ACKEN */
     ep_i2c_wait_con2(0x10);
-    return value;
+    return ep_i2c_error ? 0xffu : value;
 }
 
 #define I2C1_Start() EP_CHECKED((I2C1_Start)(), EP_I2C_RESOURCES)

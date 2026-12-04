@@ -277,6 +277,11 @@ int main(void) {
     EP_SSPCON2.value = 0; EP_SSPSTAT.value = 0;
     (void)I2C1_Start();                    /* mock SEN never clears by itself, so only check it was set */
     CHECK(EP_SSPCON2.F0 == 1, "I2C1_Start sets SEN on an idle bus");
+    EP_SSPBUF.value=0x33;
+    CHECK(I2C1_Wr(0x55) && EP_SSPBUF.value==0x33, "timed-out I2C transaction cannot send another byte");
+    I2C1_Repeated_Start(); I2C1_Stop();
+    CHECK(!EP_SSPCON2.F1 && !EP_SSPCON2.F2 && I2C1_Rd(0)==255 && !EP_SSPCON2.F3,
+          "busy bus prevents dependent START, STOP and receive strobes");
 
 #elif defined(EP_TEST_KEYPAD_ONLY)
     Keypad_Init();
@@ -745,7 +750,7 @@ int main(void) {
     CHECK(EEPROM_Read(0x21) == 0x5A && EP_EEADR.value == 0x21 && EP_EECON1.F7 == 0 && EP_EECON1.F0 == 1, "EEPROM_Read");
     EP_EECON1.value = 0;
     EEPROM_Write(0x30, 0xC3);
-    CHECK(EP_EEADR.value == 0x30 && EP_EEDATA.value == 0xC3 && EECON2 == 0xAA, "EEPROM_Write regs + unlock");
+    CHECK(EP_EEADR.value == 0x30 && EP_EEDATA.value == 0xC3 && EP_EECON2 == 0xAA, "EEPROM_Write regs + unlock");
     CHECK(EP_EECON1.F1 == 1 && EP_EECON1.F2 == 0 && EP_INTCON.F7 == 1, "WR set, WREN cleared, GIE restored");
     EP_EECON1.value = 0;
 

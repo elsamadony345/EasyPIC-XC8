@@ -52,7 +52,6 @@ volatile unsigned char EEDATH;
 volatile unsigned char EEADRH;
 volatile unsigned char EECON1;
 volatile unsigned char EP_EECON2;
-volatile unsigned char EECON2;
 #include "mock/xc.h"
 volatile mock_PORTAbits_t PORTAbits; volatile mock_TRISAbits_t TRISAbits;
 volatile mock_PORTBbits_t PORTBbits; volatile mock_TRISBbits_t TRISBbits;

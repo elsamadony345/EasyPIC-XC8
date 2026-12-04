@@ -15,10 +15,14 @@
 #ifndef EASYPIC_EEPROM_H
 #define EASYPIC_EEPROM_H
 
+/* Byte-only EEPROM/flash unlock register. */
+extern volatile unsigned char EP_EECON2 __at(0x18d);
+
 static void ep_eeprom_wait(void) {
     while (EP_EECON1.F1) { }             /* WR: previous write still in progress */
 }
 
+/* XC8 internal depth 1. */
 static unsigned char EEPROM_Read(unsigned char address) {
     ep_eeprom_wait();
     EP_EEADR.value = address;
@@ -27,6 +31,7 @@ static unsigned char EEPROM_Read(unsigned char address) {
     return EP_EEDATA.value;
 }
 
+/* XC8 internal depth 1. */
 static void EEPROM_Write(unsigned char address, unsigned char data_) {
     unsigned char gie;
     ep_eeprom_wait();
@@ -36,8 +41,8 @@ static void EEPROM_Write(unsigned char address, unsigned char data_) {
     EP_EECON1.F2 = 1;                    /* WREN */
     gie = EP_INTCON.F7;
     EP_INTCON.F7 = 0;                    /* the unlock sequence must not be interrupted */
-    EECON2 = 0x55;                       /* required sequence (datasheet example 3-2) */
-    EECON2 = 0xAA;
+    EP_EECON2 = 0x55;                       /* required sequence (datasheet example 3-2) */
+    EP_EECON2 = 0xAA;
     EP_EECON1.F1 = 1;                    /* WR: start the write */
     EP_INTCON.F7 = gie;
     EP_EECON1.F2 = 0;                    /* WREN off: no accidental writes */

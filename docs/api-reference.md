@@ -387,6 +387,11 @@ Signed-speed commands call the direction logic directly. The deepest internal pa
 | `Motor1_Set(-100..100)` | sign = direction | negative = stop |
 | `Motor2_*` | same, with `MOTOR_USE_MOTOR2` | |
 
+The MSSP master checks SSPIF after the ninth clock. A stuck transfer sets
+I2C1_Error and prevents dependent bytes and receive strobes. I2C1_Start
+clears the previous error before attempting a fresh transfer. I2C1_Stop can
+still release the bus after a previous error when the peripheral is idle.
+
 ## EEPROM (mikroC EEPROM library, internal 256 bytes)
 
 | Function | Notes |

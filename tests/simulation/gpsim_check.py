@@ -602,6 +602,21 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_eeprom(hexf):
+    events, _=run_gpsim(hexf,150000,["portb","eeadr","eecon1"])
+    ok=any(v==0x10 for _,v in series(events,"eeadr")) and any(v&2 for _,v in series(events,"eecon1"))
+    pins=series(events,"portb")
+    return bool(ok and pins and pins[-1][1]&1), "EEPROM write 0x10 and successful RB0 readback"
+
+
+def sc_i2c(hexf):
+    wiring="\n".join([f'module library "{MODULE_LIBRARY}"',"module load pullup SCL","module load pullup SDA",
+                      "module load I2C-EEPROM256k nv","node scl sda","attach scl SCL.pin nv.SCL portc3","attach sda SDA.pin nv.SDA portc4"])
+    events, _=run_gpsim(hexf,350000,["sspbuf","portb","sspcon2"],wiring)
+    pins=series(events,"portb")
+    return bool(any(v==0xa0 for _,v in series(events,"sspbuf")) and pins and (pins[-1][1]&3)==1), "START, slave address 0x50 and ACK LED with 24C256 model"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -784,6 +799,8 @@ SCENARIOS = {
     "printout": sc_printout,
     "spi_active": sc_spi_active,
     "builtins": sc_builtins,
+    "i2c": sc_i2c,
+    "eeprom": sc_eeprom,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

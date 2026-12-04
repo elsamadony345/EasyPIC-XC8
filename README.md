@@ -78,9 +78,9 @@ void main(void) {
 | PWM | `PWM1_Init`, `PWM1_Set_Duty`, `PWM1_Start`/`Stop`, PWM2 | ✅ verified |
 | DC motor (up to three internal calls) | `Motor1_Forward/Reverse/Brake/Stop/Set` - L298N/L293D or single transistor | ✅ verified |
 | mikroC translator | `tools/mikroc2xc8.py` | ✅ verified on `examples/mikroc_style` |
-| EEPROM (internal) | `EEPROM_Read`, `EEPROM_Write` | Host-tested and built with XC8 at -O0/-O2 |
+| EEPROM (internal) | `EEPROM_Read`, `EEPROM_Write` | Host, XC8 and gpsim at -O0/-O2 |
 | SPI master (MSSP) | `SPI1_Init`, `SPI1_Init_Advanced`, `SPI1_Read`, `SPI1_Write` | Host-tested and built with XC8 at -O0/-O2 |
-| I2C master (MSSP) | `I2C1_Init`, `I2C1_Start`, `I2C1_Wr`, `I2C1_Rd`, `I2C1_Stop` ... | Host-tested and built with XC8 at -O0/-O2 |
+| I2C master (MSSP) | `I2C1_Init`, `I2C1_Start`, `I2C1_Wr`, `I2C1_Rd`, `I2C1_Stop` ... | Host, XC8 and gpsim at -O0/-O2 |
 | Software UART (any pin) | `Soft_UART_Init`, `Soft_UART_Write`, `Soft_UART_Read`, `Soft_UART_Break` | Host-tested and built with XC8 at -O0/-O2 |
 | keypad, servo, timers | | 🗓 [plan](docs/implementation-plan.md) |
 

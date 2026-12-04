@@ -3,8 +3,7 @@
 #define EASYPIC_FLASH_H
 #include <stdint.h>
 
-/* Byte-only unlock register, with no public bit aliases. */
-extern volatile unsigned char EP_EECON2 __at(0x18d);
+#include "eeprom.h"
 
 /* RD and WR each require two actual instruction slots before resuming. */
 #define EP_FLASH_WAIT() do { __nop(); __nop(); } while (0)

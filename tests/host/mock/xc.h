@@ -65,7 +65,6 @@ extern volatile unsigned char EEADR;
 extern volatile unsigned char EEDATH;
 extern volatile unsigned char EEADRH;
 extern volatile unsigned char EECON1;
-extern volatile unsigned char EECON2;
 typedef union { struct { unsigned RA0:1; unsigned RA1:1; unsigned RA2:1; unsigned RA3:1; unsigned RA4:1; unsigned RA5:1; }; unsigned char v; } mock_PORTAbits_t;
 extern volatile mock_PORTAbits_t PORTAbits;
 typedef union { struct { unsigned TRISA0:1; unsigned TRISA1:1; unsigned TRISA2:1; unsigned TRISA3:1; unsigned TRISA4:1; unsigned TRISA5:1; }; unsigned char v; } mock_TRISAbits_t;
