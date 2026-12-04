@@ -507,6 +507,16 @@ int main(void) {
     CHECK(Mmc_Read_Start(0x800000UL),"byte-address overflow rejected");
     sd_reject=1; Mmc_Write_Start(1);for (unsigned int i=0;i<32;++i) Mmc_Write_Chunk(buf,16);
     CHECK(Mmc_Write_End() && Mmc_Chip_Select,"reject data response token");
+#elif defined(EP_TEST_MEMORY_MANAGER_ONLY)
+    MM_Init(); unsigned char *a=Malloc(7), *b=Malloc(8), *c=Malloc(4);
+    CHECK(a && b && c && a!=b && b!=c,"three independent heap blocks");
+    a[6]=0xac; c[0]=5; FreeMem(b+1,7);FreeMem(b,9);
+    CHECK(MM_TotalFreeMemSize()==9 && a[6]==0xac && c[0]==5,"interior pointer and wrong size leave all blocks intact");
+    FreeMem(b,8);
+    CHECK(MM_TotalFreeMemSize()==17 && MM_LargestFreeMemBlock()==9 && !Malloc(10),"fragmented free total and maximum");
+    FreeMem(a,7);FreeMem(c,4);FreeMem(c,4);
+    CHECK(MM_LargestFreeMemBlock()==31 && MM_TotalFreeMemSize()==31,"two-sided coalescing and repeat free");
+    CHECK(!Malloc(0) && !Malloc(1000) && Malloc(31) && !Malloc(1),"empty, oversized and exact-fit requests");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

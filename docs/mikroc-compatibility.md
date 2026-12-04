@@ -209,6 +209,10 @@ Done for the eight public MCP2515 calls. Normal, listen-only, configuration, sle
 
 Partial. CID, CSD and initialization use the 7.x names. Raw sector reads/writes use chunks because the one-buffer and multi-block APIs require a 512-byte caller buffer. That exceeds total PIC RAM by 144 bytes and the example RAM budget by 328 bytes. FAT is unavailable with that buffer contract.
 
+## Memory manager
+
+Done for all five PIC memory-manager calls. The arena resides in one bank. Allocation uses first fit and FreeMem merges neighboring free blocks.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

@@ -48,6 +48,8 @@
 
 * Added chunked 512-byte SD/MMC sector transfers and card identification.
 
+* Added a bounded, coalescing PIC memory allocator.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

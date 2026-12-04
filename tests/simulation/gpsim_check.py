@@ -576,6 +576,12 @@ def sc_mmc(hexf):
     return idle>=10 and any(f[:7]==cmd0 for f in commands) and out and (out[-1][1]&3)==2, f"startup idle bytes {idle}, CMD0 retries {len(commands)}, missing-card LED {out[-1:]}"
 
 
+def sc_memory_manager(hexf):
+    events, _ = run_gpsim(hexf, 100000, ["portb"])
+    out = series(events,"portb")
+    return bool(out and out[-1][1]&1), f"RB0 full coalescing and pointer readback {out[-1:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -754,6 +760,7 @@ SCENARIOS = {
     "touch_panel": sc_touch_panel,
     "canspi": sc_canspi,
     "mmc": sc_mmc,
+    "memory_manager": sc_memory_manager,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

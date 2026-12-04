@@ -500,3 +500,11 @@ The example uses 2304/1960 words and 105/103 RAM bytes at -O0/-O2.
 1 internal call for `command`, `end_write`.
 
 2 internal calls for `init`, `register`, `start`.
+
+### Memory manager
+
+Connect RB0 through a 1 kΩ resistor and LED to ground. The example allocates two blocks, writes sentinel bytes, frees both blocks and lights the LED when the arena has coalesced. gpsim observed RB0 high at both levels. No timer or dedicated peripheral is used.
+
+The example uses 1665/1589 words and 113/113 RAM bytes at -O0/-O2.
+
+0 internal calls for `alloc`, `available`, `free`, `reserve`.

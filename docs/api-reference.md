@@ -299,6 +299,10 @@ Call SPI1_Init, then CANSPIInitialize(SJW,BRP,PHSEG1,PHSEG2,PROPSEG,flags). Timi
 
 Mmc_Init returns 0 on success and negotiates SDHC/SDXC block or SDSC/MMC byte addressing. Read_Cid and Read_Csd take 16-byte outputs. For a sector, call Mmc_Read_Start(sector), Mmc_Read_Chunk(buffer,count) repeatedly, then Mmc_Read_End. End discards unread bytes. For writes use Write_Start/Write_Chunk/Write_End with the Mmc_ prefix. A short write returns an error and remains open until its full 512 bytes arrive. A rejected token or a programming timeout returns an error. Leave SPI and chip select exclusively with the transfer until End. Data CRC is disabled in SPI mode.
 
+## Memory manager
+
+Call MM_Init before allocating. Malloc(size) returns a pointer or null. FreeMem(pointer,size) requires the original pointer and size. MM_LargestFreeMemBlock and MM_TotalFreeMemSize report available payload bytes. The default arena is 32 bytes; an application can define HEAP_SIZE before EasyPIC.h for a different two-to-96-byte contiguous arena. Explicitly configured arenas reserve their RAM even if unused. Every block costs one byte of metadata. Reinitialization invalidates outstanding pointers.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
