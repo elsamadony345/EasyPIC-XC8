@@ -348,3 +348,13 @@ at both levels. XC8 used 789/748 program words and 42/41 RAM bytes, including
 the reserved program words. Read has zero internal calls. Write has at most
 one when reading the source from ROM. Code execution pauses during the final
 erase/write, typically 4 ms per DS39582C §3.6. No timer is claimed.
+
+### MCP23S17 expander
+
+Connect SCK/SDI/SDO on the PIC to MCP23S17 SCK/SO/SI (RC3/RC4/RC5).
+Connect RB0 to CS and RB1 to RESET, strap A0–A2 to ground, and join supply
+and ground. Connect GPA0 through 1 kΩ and an LED to ground. The example
+sets GPA0 as output and lights the LED. gpsim checked the SPI bytes sent to
+IODIRA and OLATA. The example uses 681/629 words and 41 RAM bytes. Init and
+Init_Advanced have depth two, AB operations depth one, and single-register
+operations depth zero. The expander uses the MSSP in SPI mode and no timer.

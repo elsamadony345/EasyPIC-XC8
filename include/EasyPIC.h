@@ -83,6 +83,7 @@
 #include "easypic/ps2.h"
 #include "easypic/rs485.h"
 #include "easypic/flash.h"
+#include "easypic/expander.h"
 #include "easypic/soft_uart.h"
 
 #ifndef EASYPIC_SHOW_UNUSED_WARNINGS

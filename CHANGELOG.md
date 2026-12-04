@@ -26,6 +26,8 @@
 
 * Added guarded four-word program flash writes with linker-reserved storage.
 
+* Added MCP23S17 register and paired-port operations.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

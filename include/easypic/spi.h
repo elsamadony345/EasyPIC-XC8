@@ -47,22 +47,24 @@ static void SPI1_Init_Advanced(unsigned char master, unsigned char data_sample,
                                        _SPI_CLK_IDLE_LOW, _SPI_ACTIVE_2_IDLE)
 
 /* Sends `buffer` and returns the byte clocked in at the same time. */
-static unsigned char SPI1_Read(unsigned char buffer) {
-    EP_SSPCON.F7 = 0;                             /* clear WCOL */
-    (void)EP_SSPBUF.value;                        /* clear a stale BF */
-    EP_SSPBUF.value = buffer;
-    while (!EP_SSPSTAT.F0) { }                    /* BF: 8 bits shifted */
+/* Shift one byte and leave the received byte in SSPBUF. The next transfer
+ * drains any previous byte. Device drivers can use this without a stack call. */
+#ifndef EP_SPI_CLOCK
+#define EP_SPI_CLOCK(byte) do { \
+    EP_SSPCON.F7 = 0; (void)EP_SSPBUF.value; EP_SSPBUF.value = (byte); \
+    while (!EP_SSPSTAT.F0) { } \
+} while (0)
+#endif
+
+/* XC8 internal call depth 0. */
+static unsigned char SPI1_Read(unsigned char data_out) {
+    EP_SPI_CLOCK(data_out);
     return EP_SSPBUF.value;
 }
 
-/* Sends one byte; the byte received at the same time is thrown away. */
+/* XC8 internal call depth 0. */
 static void SPI1_Write(unsigned char data_out) {
-    /* same transfer as SPI1_Read, written out so it costs one call level, not two
-       (the PIC16 return stack is only 8 deep) */
-    EP_SSPCON.F7 = 0;
-    (void)EP_SSPBUF.value;
-    EP_SSPBUF.value = data_out;
-    while (!EP_SSPSTAT.F0) { }
+    EP_SPI_CLOCK(data_out);
     (void)EP_SSPBUF.value;
 }
 

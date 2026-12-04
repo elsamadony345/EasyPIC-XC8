@@ -379,6 +379,14 @@ def sc_flash(hexf):
     return bool(pins and pins[-1][1] & 2 and len(writes) >= 4), f"program writes {len(writes)}, RB1 readback {pins[-1:]}"
 
 
+def sc_expander(hexf):
+    events, _ = run_gpsim(hexf, 85000, ["sspbuf","portb"])
+    data = [v for _,v in series(events,"sspbuf")]
+    pins = [v for _,v in series(events,"portb")]
+    ok = data[-6:] == [0x40,0,0xfe,0x40,0x14,1] and pins and pins[-1] & 3 == 3
+    return bool(ok), f"MCP23S17 direction and output transactions {data[-6:]}"
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -546,6 +554,7 @@ SCENARIOS = {
     "ps2": sc_ps2,
     "rs485": sc_rs485,
     "flash": sc_flash,
+    "expander": sc_expander,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

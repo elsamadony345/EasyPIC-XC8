@@ -18,6 +18,10 @@ static void ep_test_delay_us(void);
 static void ep_test_flash_cycle(void);
 #define EP_MOCK_NOP() ep_test_flash_cycle()
 #endif
+#ifdef EP_TEST_EXPANDER_ONLY
+static unsigned char ep_test_exp_spi(unsigned char byte);
+#define EP_SPI_CLOCK(byte) do { EP_SSPBUF.value = ep_test_exp_spi(byte); } while (0)
+#endif
 #include "EasyPIC.h"
 
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -51,6 +55,18 @@ static void ep_test_flash_cycle(void) {
         ++flash_writes;
         EP_EECON1.F1 = 0;
     }
+}
+#endif
+#ifdef EP_TEST_EXPANDER_ONLY
+static unsigned char exp_regs[32], exp_index, exp_op, exp_reg, exp_bad_cs;
+static unsigned char ep_test_exp_spi(unsigned char byte) {
+    if (SPExpanderCS) exp_bad_cs = 1;
+    if (exp_index == 0) exp_op = byte;
+    else if (exp_index == 1) exp_reg = byte & 31u;
+    else if (exp_op & 1u) byte = exp_regs[exp_reg];
+    else exp_regs[exp_reg] = byte;
+    if (++exp_index == 3) exp_index = 0;
+    return byte;
 }
 #endif
 static unsigned char cancel_once;
@@ -224,6 +240,18 @@ int main(void) {
     CHECK(flash_writes == 4, "runtime alignment and region guards");
     EP_INTCON.F7 = 0; FLASH_Write(0x1ffcu, words);
     CHECK(!EP_INTCON.F7 && flash_writes == 8, "preserve disabled interrupts");
+#elif defined(EP_TEST_EXPANDER_ONLY)
+    Expander_Init(3);
+    CHECK(exp_regs[0x0a] == 0x28 && SPExpanderCS && SPExpanderRST, "MCP23S17 mode and reset");
+    Expander_Set_DirectionPortAB(3,0xff00); Expander_Set_PullUpsPortAB(3,0x330f);
+    CHECK(exp_regs[0] == 255 && exp_regs[1] == 0 && exp_regs[12] == 0x33 && exp_regs[13] == 15,
+          "direction and pull-up word byte order");
+    Expander_Write_PortAB(3,0xa55a); exp_regs[0x12]=0x12; exp_regs[0x13]=0x34;
+    CHECK(exp_regs[20] == 0xa5 && exp_regs[21] == 0x5a && Expander_Read_PortAB(3)==0x1234,
+          "paired GPIO input and OLAT output");
+    CHECK((exp_op & 0xfe) == 0x46 && !exp_bad_cs, "hardware address and active chip select");
+    Expander_Init_Advanced(&EP_PORTB,1,0);
+    CHECK(exp_regs[10] == 0x20, "hardware addressing disabled");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

@@ -210,6 +210,18 @@ and automatically erases the destination block. An invalid constant address
 is a compilation error. An invalid runtime write is ignored. Reprogramming
 the firmware can reinitialize this region. It must be writable in the config bits.
 
+## MCP23S17 port expander
+
+Initialize SPI1 in mode 0 and call `Expander_Init(address)` with the A2:A0
+strap value (0–7). The normal setup enables hardware addressing, uses BANK=0
+and disables sequential addressing. `Expander_Init_Advanced(&port,pin,haen)`
+selects the reset line and hardware addressing. `Expander_Read_Byte` and
+`Expander_Write_Byte` accept a register address. Read_Port, Write_Port,
+Set_DirectionPort and Set_PullUpsPort accept A, B or AB suffixes. In an AB
+word the high byte belongs to port A. The aliases `Expander_Set_Direction_PortA`,
+`Expander_Set_Direction_PortB` and `Expander_Set_Direction_PortAB` are also available. A direction bit of 1 selects input.
+Select `SPExpanderCS` and `SPExpanderRST` with both `_Direction` macros.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
