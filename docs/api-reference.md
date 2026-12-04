@@ -506,3 +506,22 @@ analog pins to digital mode before initialization.
   (default 15) closer than the floor to count as near. `Sonar_Present(s)`
   switches on after `SONAR_ON_COUNT` consecutive near readings and off
   after `SONAR_OFF_COUNT` consecutive clear or missing echoes (defaults 2/3).
+
+## Timer1 servo
+
+Call `Servo_Init()`, call `SERVO_ISR()` from the interrupt handler, and
+enable global interrupts in the application. Initialization enables
+Timer1 and PEIE, starts each configured output at 1500 µs and preserves
+the application's GIE setting. The ISR checks both TMR1IE and TMR1IF.
+
+`Servo_Set_us(channel, us)` sets a zero-based output to a pulse width
+in microseconds, limited to 500–2500. Invalid channels have no effect.
+It updates a 16-bit tick count atomically. A new width takes effect at
+the next pulse on that channel. The two outputs start in separate 10 ms
+slots of each 20 ms frame. Inside the Timer1 interrupt branch,
+`SERVO_FRAME_START` signals the start of the first slot after `SERVO_ISR()`.
+
+Set `SERVO_COUNT` to 1 (default) or 2. Outputs default to RB0 and RB1.
+To reroute one, define `SERVO_PIN1` and `SERVO_PIN1_Direction` together
+(or the matching pair ending in 2). Configure remapped analog pins as
+digital first. The driver accepts oscillator frequencies from 1 to 20 MHz.

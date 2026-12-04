@@ -645,3 +645,24 @@ Internal depths at both levels are 0 for `Sonar_Init`, `Sonar_Present` and
 4 bytes per sensor plus one byte for the next channel. gpsim measured
 10.6 µs trigger pulses, converted a 1 ms echo to 171/170 mm at -O0/-O2
 and reported a missing echo on the next reading. Physical testing is pending.
+
+### Timer1 servo
+
+Connect RB0 and RB1 to two servo signal inputs or a logic analyser.
+Power the servos from a supply rated for their current and join its ground
+to PIC ground. At 20 MHz the two-channel example requests 1 ms on RB0 and
+2 ms on RB1, repeated every 20 ms. The second pulse begins about 10 ms
+after the first. On a servo the two signals command different positions.
+
+| Linked image | Flash words -O0/-O2 | RAM bytes -O0/-O2 |
+|---|---:|---:|
+| Two-channel example | 1335/1284 | 88/88 |
+| One channel, variable width | 1275/1227 | 89/89 |
+
+Timer1 runs at Fosc/4, prescaler 1:1. `Servo_Init` has internal depth 0,
+`Servo_Set_us` depth 1 including XC8 arithmetic, and `SERVO_ISR` depth 0.
+The listings also give depth 1 for setting a variable width at 18.432 MHz.
+The frame flag is a field read. State costs 6 bytes for one channel or 8
+for two. In gpsim the pulses lasted 1.018 and 2.018–2.019 ms with a
+20.063–20.066 ms period. Software interrupt latency adds to the scheduled
+timer intervals. Physical testing is pending.

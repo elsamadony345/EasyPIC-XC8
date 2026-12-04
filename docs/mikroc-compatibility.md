@@ -356,3 +356,7 @@ They retain the existing fingerprint driver names, including raw packet access.
 ## HC-SR04 extension
 
 The `Sonar_*` functions measure pulse width with Timer0 and implement floor-relative presence detection.
+
+## Timer1 servo extension
+
+The `Servo_*` functions and `SERVO_ISR()` schedule RC servo pulses independently of the CCP/PWM modules.

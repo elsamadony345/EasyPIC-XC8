@@ -6,6 +6,9 @@
 #define SOFT_UART_TX_Direction TRISDbits.TRISD7
 #define SOFT_UART_RX RD6_bit
 #define SOFT_UART_RX_Direction TRISD6_bit
+#ifdef EP_TEST_SERVO_ONLY
+#define SERVO_COUNT 2
+#endif
 #ifdef EP_TEST_HCSR04_ONLY
 #define SONAR_COUNT 4
 static unsigned int distances[4];
@@ -352,7 +355,29 @@ static void sensor_write(unsigned char value) {
 #endif
 
 int main(void) {
-#ifdef EP_TEST_HCSR04_ONLY
+#ifdef EP_TEST_SERVO_ONLY
+    EP_INTCON.F7 = 0;
+    Servo_Init();
+    CHECK(EP_T1CON.value == 1 && EP_PIE1.F0 && EP_INTCON.F6 && !EP_INTCON.F7 &&
+          ep_servo_state.pulse[0] == 7500 && ep_servo_state.pulse[1] == 7500, "Timer1 and neutral start");
+    Servo_Set_us(0, 0); Servo_Set_us(1, 65000); Servo_Set_us(2, 1111);
+    CHECK(ep_servo_state.pulse[0] == 2500 && ep_servo_state.pulse[1] == 12500 && !EP_INTCON.F7,
+          "clamp both endpoints and ignore invalid channel");
+    EP_PIE1.F0 = 0;
+    Servo_Set_us(0, 1000);
+    EP_PIR1.F0 = 1; SERVO_ISR();
+    CHECK(!EP_PIE1.F0 && ep_servo_state.stage == 0 && EP_PIR1.F0, "restore interrupt mask");
+    EP_PIE1.F0 = 1; SERVO_ISR();
+    CHECK(EP_PORTB.F0 && !EP_PORTB.F1 && SERVO_FRAME_START && !EP_PIR1.F0 &&
+          EP_TMR1H.value == 0xec && EP_TMR1L.value == 0x78, "first pulse and preload");
+    Servo_Set_us(0, 2200);
+    EP_PIR1.F0 = 1; SERVO_ISR();
+    CHECK(!EP_PORTB.F0 && !SERVO_FRAME_START && ep_servo_state.rest == 45000, "pulse snapshot survives update");
+    EP_PIR1.F0 = 1; SERVO_ISR();
+    CHECK(EP_PORTB.F1 && !EP_PORTB.F0, "second channel gets its own slot");
+    EP_PIR1.F0 = 1; SERVO_ISR();
+    CHECK(!EP_PORTB.F1 && ep_servo_state.stage == 0, "frame complete");
+#elif defined(EP_TEST_HCSR04_ONLY)
     EP_OPTION_REG.value = 0xff;
     Sonar_Init();
     CHECK(EP_OPTION_REG.value == 0xc3 && EP_TRISD.value == 0xaa, "Timer0 options and four pin pairs");

@@ -602,6 +602,20 @@ def sc_builtins(hexf):
     return bool(highs and 20000<=highs[-1]<=21100 and out and out[-1][1]==0x87), f"four-ms delay {highs} cycles and swapped byte {out[-1:]}"
 
 
+def sc_servo(hexf):
+    ev, _ = run_gpsim(hexf, 370000, ["portb"])
+    results = []
+    for mask, target in [(1, 5000), (2, 10000)]:
+        edges = changes([(cy, bool(v & mask)) for cy, v in series(ev, "portb")])
+        rises = [cy for cy, level in edges if level]
+        widths = [t1 - t0 for (t0, a), (t1, b) in zip(edges, edges[1:]) if a and not b]
+        periods = [b-a for a, b in zip(rises, rises[1:])]
+        ok = (len(widths) >= 3 and len(periods) >= 2 and all(abs(w-target) < 150 for w in widths)
+              and all(abs(t-100000) < 650 for t in periods))
+        results.append((ok, widths, periods))
+    return all(r[0] for r in results), f"RB0/RB1 widths and periods in cycles: {results}"
+
+
 def sc_hcsr04(hexf):
     fixture = "\n".join(["stimulus asynchronous_stimulus", "initial_state 0", "start_cycle 0",
                          "{ 4500, 1, 9500, 0 }", "name echo1", "end",
@@ -854,6 +868,7 @@ SCENARIOS = {
     "rc522": sc_rc522,
     "r307": sc_r307,
     "hcsr04": sc_hcsr04,
+    "servo": sc_servo,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,
