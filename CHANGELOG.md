@@ -16,6 +16,8 @@
 
 * Added a full-duplex software SPI master.
 
+* Added standard-speed 1-Wire transfers and a DS18B20 thermometer example.
+
 * Added a timer-free square-wave generator for passive piezo drivers.
 
 * Added selectable 4×4 matrix keypad scanning and debounced clicks.

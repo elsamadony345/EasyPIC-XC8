@@ -23,6 +23,9 @@ static unsigned char stretch_ticks, hold_data, target_ack, scl_was_high, clock_e
 #ifdef EP_TEST_SOFT_SPI_ONLY
 static unsigned char wire_byte, clk_edges;
 #endif
+#ifdef EP_TEST_ONEWIRE_ONLY
+static unsigned char slave_present, slave_byte, slots_read, read_active, sampled;
+#endif
 static unsigned char cancel_once;
 static void ep_test_delay_us(void) {
 #ifdef EP_TEST_KEYPAD_ONLY
@@ -46,6 +49,13 @@ static void ep_test_delay_us(void) {
         ++clk_edges;
         SoftSpi_SDI = !SoftSpi_SDO;
     }
+#endif
+#ifdef EP_TEST_ONEWIRE_ONLY
+    if (!EP_TRISD.F0) sampled = 0;
+    else if (read_active && !sampled) {
+        EP_PORTD.F0 = (slave_byte >> slots_read) & 1u;
+        ++slots_read; sampled = 1;
+    } else if (!read_active) EP_PORTD.F0 = !slave_present;
 #endif
     if (cancel_once) { Soft_UART_Break(); cancel_once = 0; }
 }
@@ -102,6 +112,18 @@ int main(void) {
     CHECK(Soft_SPI_Read(0xa6) == 0x59 && wire_byte == 0xa6 && clk_edges == 8, "full-duplex SPI");
     Soft_SPI_Write(0x81);
     CHECK(wire_byte == 0x81 && clk_edges == 16 && !SoftSpi_CLK, "SPI write and idle");
+#elif defined(EP_TEST_ONEWIRE_ONLY)
+    EP_TRISD.value = 0xffu; EP_INTCON.F7 = 1;
+    slave_present = 1;
+    CHECK(!Ow_Reset(&EP_PORTD, 0) && EP_INTCON.F7 && EP_TRISD.F0, "1-Wire presence and GIE");
+    slave_present = 0;
+    CHECK(Ow_Reset(&EP_PORTD, 0) && EP_INTCON.F7, "missing 1-Wire device");
+    EP_INTCON.F7 = 0;
+    Ow_Write(&EP_PORTD, 0, 0x35);
+    CHECK(!EP_INTCON.F7 && EP_TRISD.F0, "1-Wire write preserves disabled interrupts");
+    slave_byte = 0xa6; slots_read = 0; read_active = 1;
+    CHECK(Ow_Read(&EP_PORTD, 0) == 0xa6 && slots_read == 8 && !EP_INTCON.F7,
+          "1-Wire read bit order and disabled GIE");
 #else
     volatile unsigned char clock_source = 0;
     CHECK(EP_IS_INTEGER_CONSTANT(_SPI_MASTER_OSC_DIV16), "SPI oscillator divisor is constant");

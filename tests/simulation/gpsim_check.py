@@ -263,6 +263,52 @@ def sc_soft_spi(hexf):
     return bool(ok and series(events, "portb")[-1][1] & 2), f"falling-edge bits {bits}, periods {periods}"
 
 
+def sc_onewire(hexf):
+    wiring = "\n".join([f'module library "{MODULE_LIBRARY}"', "module load pullup DQ",
+                        "DQ.resistance = 4700", "node wire", "attach wire portd0 DQ.pin"])
+    def pulse(start, stop):
+        return f"break c {start}\nrun\nDQ.voltage = 0\nbreak c {stop}\nrun\nDQ.voltage = 5"
+
+    def trace(mid):
+        events, _ = run_gpsim(hexf, 4100000, ["trisd", "portb"], wiring, mid)
+        edges = changes([(c, v & 1) for c, v in series(events, "trisd")])
+        lows = [(a, b) for (a, state), (b, _) in zip(edges, edges[1:]) if not state]
+        return lows, series(events, "portb")[-1][1] & 2
+
+    # A resistor-controlled peer pulls down during each presence window.
+    # Discover the slot positions from the running firmware at each optimization.
+    reset, _ = trace("")
+    first = reset[0][1]
+    presence = pulse(first + 150, first + 750)
+    first_cmd, _ = trace(presence)
+    if len(first_cmd) != 18:
+        return False, f"expected convert command and next reset, got {len(first_cmd)} slots"
+    second = first_cmd[17][1]
+    presence += "\n" + pulse(second + 150, second + 750)
+    slots, _ = trace(presence)
+    if len(slots) != 106:
+        return False, f"expected reset/commands and 72 read slots, got {len(slots)}"
+    commands = slots[1:17] + slots[18:34]
+    want = [(byte >> bit) & 1 for byte in (0xcc, 0x44, 0xcc, 0xbe) for bit in range(8)]
+    timing = (all(2400 <= slots[i][1] - slots[i][0] <= 2700 for i in (0, 17))
+              and all((5 <= b-a <= 75) if bit else (300 <= b-a <= 600)
+                      for (a, b), bit in zip(commands, want))
+              and all(5 <= b-a <= 75 for a, b in slots[34:]))
+    # +25 C in 1/16 C units, TH/TL defaults, 12-bit resolution and Dallas CRC8.
+    scratch = bytes.fromhex("90 01 4b 46 7f ff 0c 10 33")
+    def read_scratch(data):
+        bits = [(byte >> bit) & 1 for byte in data for bit in range(8)]
+        # The peer holds zero through the sample, then releases during the slot.
+        reply = [pulse(a - 8, a + 200) for (a, _), bit in zip(slots[34:], bits) if not bit]
+        return trace("\n".join([presence, *reply]))[1]
+
+    valid = read_scratch(scratch)
+    corrupt = read_scratch(scratch[:-1] + bytes([scratch[-1] ^ 1]))
+    ok = timing and valid and not corrupt
+    return bool(ok), f"reset {first_cmd[0][1]-first_cmd[0][0]} cycles, 25 C accepted, corrupt CRC rejected"
+
+
+
 def sc_math(hexf):
     events, _ = run_gpsim(hexf, 200000, ["portb"])
     return bool(series(events, "portb")[-1][1] & 2), "RB1 indicates sqrt(9) = 3"
@@ -425,6 +471,7 @@ SCENARIOS = {
     "sound": sc_sound,
     "soft_i2c": sc_soft_i2c,
     "soft_spi": sc_soft_spi,
+    "onewire": sc_onewire,
     "math": sc_math,
     "sprint": sc_sprint,
     "soft_uart": sc_soft_uart,

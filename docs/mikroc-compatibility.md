@@ -129,6 +129,11 @@ The driver supports clock stretching and uses external pull-ups, with no MSSP de
 Done for the three PIC calls. The clock idles low, data launches on rising
 and is sampled at falling edges (SPI mode 1). The software clock is nominally 20 kHz.
 
+## OneWire
+
+Done for `Ow_Reset`, `Ow_Read` and `Ow_Write` at standard speed and 20 MHz.
+Select the physical line with the port and pin arguments.
+
 ## XC8 floating-point math on PIC16F877A
 
 Each mikroC name below maps to the same spelling in XC8 `<math.h>`. Each image

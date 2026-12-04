@@ -297,3 +297,14 @@ receiving its own 0xA5. gpsim measured clock periods of 257–258 cycles at
 -O0 and 251–252 at -O2, or about 19.4/19.9 kHz at 20 MHz. The example uses
 294/275 words and 11 RAM bytes. Init and Read have zero internal calls and
 Write has one. No timer or MSSP is used.
+
+### DS18B20 and OneWire
+
+Power one DS18B20 from VDD, join grounds, and connect DQ to RD0 with a
+4.7 kΩ pull-up to VDD. Connect an LED through 1 kΩ from RB1 to ground.
+After conversion, a valid reading of 25 °C or warmer lights RB1 until the
+next sample. The example uses 832/774 words at -O0/-O2 and 38 RAM bytes.
+All three OneWire calls have one internal call at maximum. At 20 MHz, gpsim
+measured a 481 µs reset low, 5.4–5.8 µs write-one lows and 61.6–62 µs
+write-zero lows. Its sensor peer supplied a valid 25 °C scratchpad and a
+second with a corrupted CRC. Only the valid reading lit RB1. No timer is used.

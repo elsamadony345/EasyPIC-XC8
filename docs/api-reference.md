@@ -156,6 +156,14 @@ byte, MSB first. `Soft_SPI_Write(tx)` discards the received byte. Set all six
 `SoftSpi_CLK`, `SoftSpi_SDI`, `SoftSpi_SDO` and matching `_Direction` macros
 before the include to move the pins. Set up chip select separately.
 
+## OneWire
+
+Connect an external pull-up to the data line. `Ow_Reset(&PORTD, 0)` returns
+0 for a detected presence pulse. `Ow_Write(&PORTD, 0, byte)` and
+`Ow_Read(&PORTD, 0)` transfer bytes LSB first. Each time slot saves and
+restores GIE. The example addresses one externally powered DS18B20 on the bus
+and checks its scratchpad CRC before using the temperature.
+
 ## Sprint
 
 `sprintf(out, format, ...)`, `sprinti`, and `sprintl` share one integer formatter.
